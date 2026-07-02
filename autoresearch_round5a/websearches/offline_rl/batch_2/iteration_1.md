@@ -1,0 +1,40 @@
+# Iteration 1 — Stream `offline_rl`, Batch 2
+
+## kkanbu's request
+> Run these three, in priority order. First: "checkpoint selection for offline RL without value-function reliance" or "offline RL early stopping / model selection when Q-values are unstable" -- this is the load-bearing one, because before I sweep any inflation knob I have to kill the timing confound. The mechanism finding tells me the value signal is too noisy to pick a comparable step, and an earlier-step seed scoring highest on the tail is exactly the kind of artifact I refuse to file away neatly -- it's a confound that could fake my whole result. Pin the eval step honestly first, or every downstream knob-sweep is uninterpretable. Second: "reward scale normalization and Q-value over-inflation in sparse-reward offline RL" -- the q_mean peaks of 281/248/488 against a +10 sparse signal with dense shaping on top scream a scale/magnitude mismatch, and reward-scale normalization is the single cleanest knob to vary B0-frozen otherwise. Third: "IQL expectile tau and conservatism strength for out-of-distribution generalization" -- since I already know milder conservatism generalizes better OOD, tau is the natural single-axis lever, but I want the literature on how tau specifically interacts with value calibration and the OOD tail, not just generic conservatism.
+>
+> I'd weight the first search highest because it protects the integrity of everything else -- the cheapest reliable route here runs through a clean control, not a fancier objective. I'd deprioritize the goal-misheading/local-minima navigation search for now; the ~86deg mis-heading is a real and interesting behavioral signature, but it reads to me as a downstream symptom of the corrupt critic rather than a separate lever, so I'd rather fix the value signal and check whether the trapping signature shrinks as a falsifier than chase it as its own axis.
+
+(kkanbu confidence 0.69 / llm_confidence 0.82, not flagged. 3 terms, no truncation.)
+
+## Search terms used
+1. "offline RL policy selection model selection without value function unstable Q-values"  (kkanbu term 1 -- load-bearing, checkpoint-selection)
+2. "reward scale normalization Q-value overestimation sparse reward offline reinforcement learning"  (kkanbu term 2)
+3. "IQL expectile tau conservatism out-of-distribution generalization implicit Q-learning"  (kkanbu term 3)
+
+## Findings
+
+### Term 1: checkpoint / model selection without value-function reliance
+- [Tang & Wiens, 2023] "Revisiting Bellman Errors for Offline Model Selection" -- proposes a corrected Bellman-error criterion to rank candidate value functions/checkpoints offline (no online rollout); naive Bellman error is unreliable, they make it usable. URL: https://arxiv.org/pdf/2302.00141  (PDF/abstract only; no HTML render -- abstract-depth)
+- [Yang et al., 2020] "Offline Policy Selection under Uncertainty" -- formalizes selecting the best policy from a candidate set under an uncertainty-aware criterion (BayesDICE-style). URL: https://arxiv.org/pdf/2012.06919
+- Practitioner heuristic surfaced repeatedly in results (origin: Kumar et al.'s offline-RL workflow): **select the checkpoint/hyperparameters that minimize BOTH the average Q-value at end of training AND the variance of Q-values over the final iterations** -- a value-*statistics* (not value-*magnitude*) selection rule that is exactly a stability filter for the sign-flipping/inflating IQL critic. URL: https://www.ri.cmu.edu/app/uploads/2021/09/62.pdf
+- [Xu et al., 2023] "Offline RL with No OOD Actions: In-Sample Learning via Implicit Value Regularization" (SQL/EQL) -- in-sample value regularization family generalizing IQL's expectile; relevant as an alternative value-calibration objective. URL: https://arxiv.org/abs/2303.15810
+- Interpretation: the literature does NOT offer a clean value-independent oracle, but it does offer (a) corrected-Bellman-error ranking and (b) a Q-statistics stability filter (low mean + low variance of Q) -- both are concrete ways to "pin a comparable step across seeds" before any knob sweep, killing the 50k/80k/100k timing confound.
+
+### Term 2: reward scale normalization vs Q over-inflation (sparse reward)
+- [Lee et al., 2025] "Penalizing Infeasible Actions and Reward Scaling in RL with Offline Data" (PARS; RS-LN) -- **reward scaling combined with layer normalization (RS-LN) suppresses OOD Q-value over-inflation** via NTK-similarity reduction: a larger reward scale (with LN confining inputs to the unit sphere) makes the network perceive ID vs OOD actions as more dissimilar, so ID positive-gradient updates stop inflating OOD Q -> "natural downward extrapolation". URL: https://arxiv.org/abs/2507.08761 / https://arxiv.org/html/2507.08761
+  - Reward-scale `c_reward` tested 1->100 (up to 1000 on AntMaze). No single optimum; gains consistent across the range WHEN combined with LN.
+  - **Sparse-reward navigation (AntMaze) is the biggest winner**: AntMaze Large ~+24%, AntMaze Ultra ~+280% over baselines -- directly analogous to this project's sparse +10 goal in a navigation task.
+  - Applied to **IQL**: AntMaze ultra-play 37.3+/-10.7 vs 13.3+/-5.7 baseline IQL (RS-LN helps IQL; the "PA" infeasible-action penalty does NOT help IQL because IQL never samples OOD actions -- so for IQL the LEVER is the reward-scale, not PA).
+  - Note: B0/B1 ALREADY use `use_layer_norm=True`, so the precondition for RS-LN is satisfied; reward-SCALE (a multiplier on the reward signal, distinct from the +10 magnitude) is the single clean B0-frozen knob.
+- [—, 2023] "A Perspective of Q-value Estimation on Offline-to-Online RL" -- frames Q-value mis-estimation/scale as the core transfer pathology. URL: https://arxiv.org/html/2312.07685v1
+- [—, 2025] "State slow-feature softmax Q-value regularization for offline RL" -- representation-stability regularizer aimed at sparse-reward settings. URL: https://www.sciencedirect.com/science/article/abs/pii/S0952197625018305
+
+### Term 3: IQL expectile tau, conservatism, OOD generalization
+- [Yu et al., 2025] "PIQL: Projection Implicit Q-Learning with Support Constraint" -- IQL is **sensitive to the fixed expectile tau** (needs dataset-specific tuning; perf varies a lot across tau in {0.3,0.6,0.9}). Failure modes: **tau -> 1 = over-optimistic Q (over-inflation, the B1 signature)**; **tau too low = over-conservative, kills policy improvement**. PIQL makes tau adaptive (tau_proj in [0.5,1], rises during training), but that needs a trainer mod. URL: https://arxiv.org/html/2501.08907v2
+  - Actionable for a single-axis sweep: B0's tau=0.7 sits mid-range; the inflation signature argues for testing tau DOWNWARD (more conservative value target) to tame q_mean, but the OOD-generalization literature (batch-1: milder conservatism helps OOD) pulls the other way -- so tau is a genuine optimism<->conservatism tradeoff knob to sweep, not a monotone fix.
+- [emergentmind] "Implicit Q-Learning in Offline RL" -- IQL uses in-sample expectile regression to AVOID querying OOD-action values; tau in [0.5,1) controls conservatism, higher tau = more optimistic. URL: https://www.emergentmind.com/topics/implicit-q-learning-iql
+- [—] "FAWAC: Feasibility-Informed Advantage-Weighted Regression" -- advantage-weighting variant for persistent safety; relevant to the AWR weighting B0 uses (awr_clip_max 5.0). URL: https://arxiv.org/pdf/2412.08880
+
+## Interpretation (1-3 sentences)
+The critic-corruption bottleneck maps onto TWO clean, B0-frozen single-axis levers the literature directly supports: (a) **reward-scale (RS-LN)** -- since LN is already on, scaling the reward is the single cleanest knob and AntMaze shows it is exactly the sparse-reward-navigation Q-inflation fix; and (b) **expectile tau** -- the documented optimism/over-inflation control, though it's a tradeoff (down tames inflation, up helps OOD), not a monotone win. Crucially, BOTH must be gated behind a **value-stability checkpoint-selection rule** (corrected Bellman error, or the low-mean+low-variance-Q heuristic) to kill the 50k/80k/100k timing confound before the sweep is interpretable.

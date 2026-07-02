@@ -1,0 +1,69 @@
+{
+  "name": "Room Size Generalization Testing",
+  "description": "Tests policy robustness across different room scales while keeping obstacle density constant",
+  "training_config": {
+    "room_xdim": 30,
+    "room_ydim": 60,
+    "obstacle_density": 0.04
+  },
+  "variations": [
+    {
+      "name": "Small Room",
+      "description": "10m × 10m room (33% of training size)",
+      "room_config": {
+        "room_xdim": 10,
+        "room_ydim": 10,
+        "wall_buffer": 1.0
+      },
+      "obstacle_config": {
+        "intensity": 0.04,
+        "radius": 0.3,
+        "shape": "circle"
+      }
+    },
+    {
+      "name": "Baseline",
+      "description": "30m × 60m room (training configuration)",
+      "room_config": {
+        "room_xdim": 30,
+        "room_ydim": 60,
+        "wall_buffer": 1.0
+      },
+      "obstacle_config": {
+        "intensity": 0.04,
+        "radius": 0.3,
+        "shape": "circle"
+      }
+    },
+    {
+      "name": "Large Room",
+      "description": "60m × 60m room (200% of training size)",
+      "room_config": {
+        "room_xdim": 60,
+        "room_ydim": 60,
+        "wall_buffer": 1.0
+      },
+      "obstacle_config": {
+        "intensity": 0.04,
+        "radius": 0.3,
+        "shape": "circle"
+      }
+    }
+  ],
+  "evaluation_config": {
+    "num_episodes_per_variation": 100,
+    "seed": 42,
+    "metrics": [
+      "success_rate",
+      "collision_rate",
+      "episode_length",
+      "path_efficiency",
+      "min_clearance"
+    ]
+  },
+  "expected_results": {
+    "hypothesis": "Performance should be stable across room sizes since density is constant",
+    "expected_range": "±5% from baseline",
+    "concern": "Larger rooms = longer goal distances = more exposure to collision risk"
+  }
+}

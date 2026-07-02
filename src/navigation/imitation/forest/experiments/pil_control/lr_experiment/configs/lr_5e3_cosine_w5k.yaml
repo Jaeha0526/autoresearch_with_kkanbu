@@ -1,0 +1,29 @@
+# PIL Control LR Experiment: Higher LR with extended warmup
+# Config: lr=5e-3, cosine schedule, 5k warmup
+# Rationale: Longer warmup may help with higher LR stability
+
+num_steps: 600000
+batch_size: 1024
+learning_rate: 0.005       # 5e-3
+
+# LR schedule - cosine annealing with long warmup
+lr_schedule: "cosine"
+warmup_steps: 5000
+min_lr_ratio: 0.01         # Decays to 5e-5
+
+# Early stopping
+early_stopping: true
+patience: 20
+min_improvement: 0.001
+
+# Network
+hidden_sizes: "512,256,128"
+
+# Output
+save_dir: "data/navigation/imitation/evaluation/forest/pil_control/lr_experiment"
+
+# Training settings
+validation_split: 0.001
+eval_frequency: 2000
+checkpoint_frequency: 20000
+seed: 42

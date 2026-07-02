@@ -1,0 +1,36 @@
+# Iteration 2 — Stream `d10`, Batch 2
+
+## kkanbu's request
+(verbatim) "Three terms, aimed squarely at the open gaps. For (a) — the closing-velocity-vs-inverse-TTC question — I'd search "inverse time-to-collision penalty PPO closing velocity reward" to pin down whether the canonical form penalizes the rate of approach (range-derivative) directly or the reciprocal TTC; those are different saturation behaviors near contact and I won't proceed on a vague form. For (b) — the scalar magnitudes — "collision avoidance reward weight ablation sweep navigation locomotion", because what I actually need isn't another reward shape, it's a reported coefficient strong enough to bend the 0.5–1.0m band without globally over-braking and killing nominal speed; that's the lift-vs-giveback tradeoff JMSE 2025 already quantifies, so a weight-sweep paper is the missing complement. For invariance, "action-dependent reward shaping policy invariance proof velocity penalty" to confirm whether the 2025 action-dependent optimality-preserving line gives a clean guarantee for a velocity-conditioned penalty, since the pure Ng-1999 state-potential theorem genuinely may not apply to an action-dependent closing-speed term and I want to know that mechanistically, not just empirically.
+
+I'm not calling ENOUGH yet. [...] One more iteration to close (a)/(b) and the invariance question, then I expect to have enough."
+
+## Search terms used
+1. "inverse time-to-collision penalty PPO closing velocity reward navigation"
+2. "collision avoidance reward weight ablation sweep navigation locomotion reinforcement learning"
+3. "action-dependent reward shaping policy invariance proof velocity penalty"
+
+## Findings
+
+### Term 1: "inverse time-to-collision penalty PPO closing velocity reward navigation"  [gap (a): closing-velocity vs inverse-TTC]
+- [MDPI JMSE / Preprints 2025] "Navigating the Trade-Offs" (full text) — confirms **expected collision time is preferred BECAUSE it folds BOTH distance-to-obstacle AND relative (closing) velocity into one risk scalar**; explicitly maps the inverse relationship between navigation speed and safety clearance. Answers (a): the canonical TTC form is range/closing-velocity COMBINED (TTC = range / closing-speed), not pure range-derivative nor pure reciprocal. URL: https://www.preprints.org/manuscript/202510.2185/v1/download
+- [ScienceDirect 2023] "PPO with reciprocal velocity obstacle (RVO) based collision avoidance for multi-USV" — RVO/closing-velocity term injected into the PPO reward+action space; closing-velocity is the avoidance signal. URL: https://www.sciencedirect.com/science/article/abs/pii/S002980182300389X
+- [arXiv 2024] "Monocular Obstacle Avoidance Based on Inverse PPO for Fixed-wing UAVs" — inverse-PPO obstacle avoidance. URL: https://arxiv.org/html/2411.18009
+- [arXiv 2020] "DenseCAvoid: Real-time Navigation in Dense Crowds using Anticipatory Behaviors" — anticipatory (TTC-like) avoidance in DENSE clutter — closest to d10's extreme-density tail. URL: https://arxiv.org/pdf/2002.03038
+- [IVO 2019] "Inverse Velocity Obstacles for Real Time Navigation" — closing-velocity geometry reference. URL: https://arxiv.org/pdf/1905.01438
+
+### Term 2: "collision avoidance reward weight ablation sweep navigation locomotion RL"  [gap (b): scalar weights]
+- [Su et al., arXiv 2025] "Omni-Perception: Omnidirectional Collision Avoidance for Legged Locomotion in Dynamic Environments" — **the quadruped/legged match missing in iter 1**: end-to-end RL, omnidirectional avoidance from raw LiDAR point cloud via a PD-RiskNet architecture; a legged-locomotion collision-avoidance reward design reference. URL: https://arxiv.org/html/2505.19214
+- [arXiv 2024] "Robot Navigation with Entity-Based Collision Avoidance using Deep RL" — reward penalizes by entity-type AND PROXIMITY; provides a proximity-gated penalty ablation. URL: https://arxiv.org/html/2408.14183v1
+- [arXiv 2026] "Communication-Free Collective Navigation for a Swarm of UAVs via LiDAR-Based Deep RL" — **ablation that removes reward components one at a time across THREE obstacle densities** (flocking / obstacle-avoidance / stable-flight / perception), 500M steps each — directly relevant DENSITY-STRATIFIED reward-ablation methodology for proving lift-without-giveback. URL: https://arxiv.org/pdf/2601.13657
+- [MDPI JMSE / Preprints 2025] "Navigating the Trade-Offs" — systematically VARIES reward weights to map the collision-vs-time Pareto front; balanced weights hit >98% success. The reported-coefficient / weight-sweep complement kkanbu asked for. URL: https://www.preprints.org/manuscript/202510.2185
+- [arXiv 2025] "Hybrid DQN-TD3 RL for Autonomous Navigation in Dynamic Environments" — reward-weight tuning baseline. URL: https://arxiv.org/pdf/2510.26646
+
+### Term 3: "action-dependent reward shaping policy invariance proof velocity penalty"  [invariance question]
+- [Ng/Harada/Russell 1999] PBRS theorem (re-surfaced) — state-potential F = γΦ(s')−Φ(s) telescopes to a policy-independent boundary term ⇒ optimal-policy set preserved. URL: https://www.semanticscholar.org/paper/Policy-Invariance-Under-Reward-Transformations:-and-Ng-Harada/94066dc12fe31e96af7557838159bde598cb4f10
+- [arXiv 2025] "Action-Dependent Optimality-Preserving Reward Shaping" (ADOPS) — **KEY ANSWER**: naive action-dependent shaping terms ψ(s,a) (e.g. α·logπ(a|s) or α·Q(s,a)) VIOLATE PBRS because there is NO telescoping cancellation when ψ depends explicitly on the action; ADOPS gives a construction that converts such terms BACK to an optimality-preserving form. So a raw closing-speed (velocity = action) penalty is NOT automatically Ng-1999-invariant — it is a genuine objective change unless cast via the ADOPS construction. URL: https://arxiv.org/pdf/2505.12611
+- [RLDM 2022] "Distributional Reward Shaping: Point Estimates Are All You Need" — variance-aware shaping. URL: https://ssanner.github.io/papers/rldm22_distrs.pdf
+- [2017] "Policy Invariance under Reward Transformations for Multi-Objective RL" — multi-objective PBRS extension. URL: https://www.researchgate.net/publication/316839917_Policy_Invariance_under_Reward_Transformations_for_Multi-Objective_Reinforcement_Learning
+
+## Interpretation (1-3 sentences)
+Gap (a) resolved: the canonical risk signal is TTC = range / closing-speed (folds distance AND closing velocity together), not a pure range-derivative or pure reciprocal — so a well-specified d10 knob is "penalty proportional to closing-speed GATED on short LiDAR range" (equivalently a soft inverse-TTC near contact). Gap (b) resolved on method if not exact number: the JMSE-2025 weight-sweep and the UAV-swarm density-stratified component-ablation give the template for a single-coefficient sweep evaluated per density (the lift-vs-giveback test), and Omni-Perception confirms the legged-LiDAR setting. Invariance question answered cleanly and consequentially: a closing-speed penalty is action-dependent and therefore NOT Ng-1999 policy-invariant by default — it is a deliberate objective change (which §5 permits), and the only way to claim invariance is the ADOPS construction; for d10's purposes the genuine-lift-vs-window-slide test must come from the per-density falsifier, NOT from a borrowed invariance proof.

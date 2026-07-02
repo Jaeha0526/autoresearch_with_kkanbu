@@ -1,0 +1,49 @@
+{
+  "1_id_category": "pil_control-B0 \u2014 pil_control / BC velocity (V3 obs)",
+  "2_motivation": "Seed the pil_control anchor with the best v3_vs_v5 control recipe \u2014 the V3 (66D, no action history) arm, which the obs ablation found best for control.",
+  "3_description": "BC velocity, `pil_mode=True`, core MLP [512,256,128] + LIDAR attention; Go1NavigationForestEnvV5, action_history_len=0 -> 66D obs (== V5 obs[:, :66]; the legacy 'V3' label is this slice, NOT a different env - see round5_preparation/v3_vs_v5_prereq.md L80-81). lr 1e-3 cosine, batch 1024, seed 42; early-stopped ~143k (best 133k); dataset `data/imitation/forest/v3_clean.hdf5` (== `v5_clean.hdf5[:, :66]`, already local). See `recipe` below. NOTE: anchor is k=0; run batch-1 at k=0 too so the obs-dim change isn't a silent confound on every comparison (action_history_len is a free knob; this is only about not letting k differ by accident).",
+  "recipe": {
+    "algorithm": "bc",
+    "pil_mode": true,
+    "env": "Go1NavigationForestEnvV5",
+    "action_history_len": 0,
+    "obs_dim": 66,
+    "rl_config": {
+      "learning_rate": 0.001,
+      "batch_size": 1024,
+      "seed": 42,
+      "lr_schedule": "cosine",
+      "warmup_steps": 1000,
+      "min_lr_ratio": 0.01,
+      "plateau_factor": 0.5,
+      "plateau_patience": 5,
+      "patience": 20,
+      "early_stopping_enabled": true
+    },
+    "network": {
+      "architecture_type": "mlp",
+      "hidden_layer_sizes": [
+        512,
+        256,
+        128
+      ],
+      "action_size": 3
+    },
+    "dataset_path": "data/imitation/forest/v3_clean.hdf5  (== v5_clean.hdf5[:, :66], k=0 slice; already local)",
+    "restore_checkpoint_path": null,
+    "output_checkpoint": "(<user>) data/navigation/training/v3_vs_v5/control_v3/bc_training_20260605_124617/checkpoints/best",
+    "provenance": "verified vs exact cited run training_summary.json (<user>/playground_test), 2026-06-25; ~143k steps (best 133k)"
+  },
+  "4_expected_result": "@0.04 = 95%; 6-density composite ≈ 87.0 (single-seed). Anchor: state/anchors/pil_control.json.",
+  "expected_falsification": "if the 6-density re-eval composite lands < ~75, the @0.04 number overstated generalization.",
+  "5_actual_result": "Composite 87.0 [87.0,87.0] (single_seed=True, provisional=False, densities_present=['0.01', '0.02', '0.04', '0.08', '0.12', '0.16'], obs_dim=66). Per-density: 0.01:100.0 | 0.02:98.0 | 0.04:95.0 | 0.08:81.0 | 0.12:77.0 | 0.16:71.0. Source checkpoint: (cluster) <cluster>/.../v3_vs_v5/control_v3/bc_training_20260605_124617/checkpoints/best. Anchor: state/anchors/pil_control.json (reconciled 2026-06-25, 6-density VPN re-eval landed).",
+  "6_analysis": null,
+  "7_gap_and_future": null,
+  "id": "pil_control-B0",
+  "stream": "pil_control",
+  "batch": 0,
+  "status": "complete",
+  "reopen_candidate": false,
+  "source_path": "(cluster) <cluster>/.../v3_vs_v5/control_v3/bc_training_20260605_124617/checkpoints/best",
+  "build_commit": "b315082287a78d228c590837920235b39cce30bd"
+}

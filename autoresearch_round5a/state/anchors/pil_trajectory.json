@@ -1,0 +1,60 @@
+{
+  "stream": "pil_trajectory",
+  "composite_weighted": 63.38888771004147,
+  "composite_ci_lower": 63.38888771004147,
+  "composite_ci_upper": 63.38888771004147,
+  "per_density_success_rates": {
+    "0.01": {
+      "mean": 97.99999594688416,
+      "ci_lower": 97.99999594688416,
+      "ci_upper": 97.99999594688416
+    },
+    "0.02": {
+      "mean": 93.99999976158142,
+      "ci_lower": 93.99999976158142,
+      "ci_upper": 93.99999976158142
+    },
+    "0.04": {
+      "mean": 76.99999809265137,
+      "ci_lower": 76.99999809265137,
+      "ci_upper": 76.99999809265137
+    },
+    "0.08": {
+      "mean": 62.00000047683716,
+      "ci_lower": 62.00000047683716,
+      "ci_upper": 62.00000047683716
+    },
+    "0.12": {
+      "mean": 47.999998927116394,
+      "ci_lower": 47.999998927116394,
+      "ci_upper": 47.999998927116394
+    },
+    "0.16": {
+      "mean": 44.999998807907104,
+      "ci_lower": 44.999998807907104,
+      "ci_upper": 44.999998807907104
+    }
+  },
+  "per_seed_composite": [
+    63.38888771004147
+  ],
+  "seeds_used": [
+    2024
+  ],
+  "created_at": "2026-06-28T02:50:17Z",
+  "source": "batch_0_reanchor_evaluator",
+  "source_card": "pil_trajectory-B0",
+  "obs_dim": 66,
+  "single_seed": true,
+  "provisional": false,
+  "densities_present": [
+    "0.01",
+    "0.02",
+    "0.04",
+    "0.08",
+    "0.12",
+    "0.16"
+  ],
+  "checkpoint": "<shared-assets>/b0_pil_trajectory/bc_trajectory_training_20260606_154503/checkpoints/best",
+  "eval": "evaluator.py (main.py evaluate), seed=2024, raw_action_mode=True, action_history_len=0 (66D), 6-density, det flags; re-anchor 2026-06-27 consolidation"
+}

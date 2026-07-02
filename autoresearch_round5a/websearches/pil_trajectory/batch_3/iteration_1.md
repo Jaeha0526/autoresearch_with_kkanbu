@@ -1,0 +1,38 @@
+# Iteration 1 — Stream `pil_trajectory`, Batch 3
+
+## kkanbu's request
+(verbatim, session b7e7cd59-5bcc-43f2-acb0-2371972c7b8e, learn=False)
+
+> The two falsified batches have already told us the binding constraint clearly: it's the COMMITTED WAYPOINT PLAN ITSELF, not the conversion layer and not memory. B2 proved that adjusting WHEN you commit (the lookahead knob) is cosmetic on a near-collinear plan — so I won't chase that lever again, train/eval-consistent or not, until I've grounded the real question. The decision-relevant fork is B2 part 7: planner-commitment vs sensing-coverage, and the 2/3-collisions-never-engaged split is the anomaly I refuse to file away neatly. That's where the inspiration lives. So I'd run: (1) "collision-aware waypoint selection learned trajectory policy obstacle avoidance imitation learning" — to ground whether a collision-aware replan at fixed sensing arc is a known, runnable auxiliary-module move that respects my immutables; (2) "behavior cloning waypoint horizon length covariate shift trajectory prediction navigation" — because the premature-avoidance-release-under-goal-pull mechanism from B1 smells like a horizon/commitment-length tradeoff, and I want to know if shorter committed horizons demonstrably reduce the re-commit-into-obstacle failure without sacrificing the near-zero-timeout decisiveness I want to preserve; (3) "frontal LiDAR field-of-view coverage failure obstacle avoidance quadruped navigation" — to directly test the sensing-coverage half of the fork, since 2/3 of collisions never engaged the frontal cone at all. I'd prioritize whichever of (1) vs (3) the first results illuminate, because disentangling planner-commitment from sensing-coverage is the open question that actually decides the slot. I don't want a score I can't explain mechanistically — and right now I genuinely can't yet say which side of that fork the dense tail sits on.
+
+(kkanbu did NOT return ENOUGH; supplied 3 terms.)
+
+## Search terms used
+1. "collision-aware waypoint selection learned trajectory policy obstacle avoidance imitation learning"
+2. "behavior cloning waypoint horizon length covariate shift trajectory prediction navigation"
+3. "frontal LiDAR field-of-view coverage failure obstacle avoidance quadruped navigation"
+
+## Findings
+
+### Term 1: "collision-aware waypoint selection learned trajectory policy obstacle avoidance imitation learning"
+- [Kim et al. 2022] "Learning Forward Dynamics Model and Informed Trajectory Sampler for Safe Quadruped Navigation" — learns a forward dynamics model (FDM) + an Informed Trajectory Sampler (ITS) inside an online sampling-based MPC; SELECTS among sampled candidate trajectories by learned safety/path-feasibility "from experience more accurately than waypoint-based planners," reactively handling unexpected obstacles. Directly the collision-aware-selection-at-runtime pattern (auxiliary module around a fixed locomotion controller). URL: https://arxiv.org/pdf/2204.08647 (abs: https://arxiv.org/abs/2204.08647)
+- [2025] "CAPE: Context-Aware Diffusion Policy Via Proximal Mode Expansion for Collision Avoidance" — diffusion policy expanded around the current mode to produce collision-aware multimodal trajectories from demonstrations. URL: https://arxiv.org/pdf/2511.22773
+- [2024] "Developing Trajectory Planning with Behavioral Cloning and PPO for Path-Tracking and Static Obstacle Nudging" — BC learns to mimic an expert by adjusting LATERAL OFFSET on selected trajectories from current-state + waypoint info (offset-on-committed-plan as the action). URL: https://arxiv.org/html/2409.05289v1
+- [2022] "SAFER: Safe Collision Avoidance using Focused and Efficient Trajectory Search with RL" — focused trajectory search over candidate set. URL: https://arxiv.org/pdf/2209.11789
+- Note: WebFetch on the quadruped FDM+ITS PDF returned binary; abstract page confirms FDM+sampling-MPC+ITS and "learn safety/path feasibility from experience" but does NOT disclose sensor modality/FOV.
+
+### Term 2: "behavior cloning waypoint horizon length covariate shift trajectory prediction navigation"
+- [Foster, Block, Misra 2024, NeurIPS] "Is Behavior Cloning All You Need? Understanding Horizon in Imitation Learning" — theory on how horizon governs BC error; the canonical reference for the horizon/compounding-error tradeoff. URL: https://dl.acm.org/doi/10.5555/3737916.3741750
+- [Shi et al. 2023] "Waypoint-Based Imitation Learning for Robotic Manipulation" — KEY: selecting a subset of "key" waypoint states REDUCES the EFFECTIVE HORIZON of the decision problem, mitigating BC compounding error while keeping plain BC. Grounds "shorter committed horizon helps." URL: https://arxiv.org/pdf/2307.14326
+- [2024] "Stable-BC: Controlling Covariate Shift with Stable Behavior Cloning" — stability-based BC regularizer against closed-loop covariate shift. URL: https://arxiv.org/html/2408.06246v1
+- [2025] "RoaD: Rollouts as Demonstrations" — closed-loop SFT using the policy's own rollouts + expert guidance to fix covariate shift (DAgger-family). URL: https://arxiv.org/html/2512.01993
+- General finding (search summary): waypoint abstraction REDUCES errors transitioning from offline validation to online closed-loop vs direct velocity-command prediction; this is the closest published support for trajectory>velocity, though it cuts against the project's current empirical state. WebFetch on the BC overview page found no explicit over/under-commitment horizon guidance.
+
+### Term 3: "frontal LiDAR field-of-view coverage failure obstacle avoidance quadruped navigation"
+- [2025] "REASAN: Learning Reactive Safe Navigation for Legged Robots" — reactive safe navigation for legged robots from range sensing. URL: https://arxiv.org/pdf/2512.09537
+- [Frontiers 2025] "Autonomous navigation of quadrupeds using coverage path planning with morphological skeleton maps" — explicitly: a frontal head-mounted LiDAR has very limited capability to perceive nearby ground-level obstacles; avoided obstacles as low as 0.34 m but CANNOT detect a 0.3 m obstacle outside the LiDAR's view → a concrete sensing-COVERAGE failure mode. URL: https://www.frontiersin.org/journals/robotics-and-ai/articles/10.3389/frobt.2025.1601862/full
+- [2023] "The Impact of LiDAR Configuration on Goal-Based Navigation within a DRL Framework" — shows navigation success depends strongly on LiDAR FOV/beam configuration; wider FOV materially changes obstacle-avoidance competence. URL: https://www.ncbi.nlm.nih.gov/pmc/articles/PMC10747335/
+- [2024] "One Filter to Deploy Them All: Robust Safety for Quadrupedal Navigation in Unknown Environments" — LiDAR-based dynamic safe-region construction. URL: https://arxiv.org/html/2412.09989
+
+## Interpretation (1-3 sentences)
+The collision-aware-selection direction is well-precedented and immutable-respecting: a learned forward-dynamics / safety predictor that SELECTS or nudges among candidate waypoint plans at FIXED sensing (Kim 2022 FDM+ITS; the 2024 BC lateral-offset-on-committed-plan) is exactly the "replan at fixed sensing arc" auxiliary-module move kkanbu wants for the planner-commitment arm. The horizon literature (Shi 2023 waypoints reduce effective horizon; Foster/Block/Misra 2024) supports a SHORTER committed horizon as a principled lever against the re-commit-into-obstacle failure — directly relevant to lever-2 (a trained, shorter-horizon student). The sensing-coverage half is also real (frontal head-LiDAR misses low/near obstacles; FOV strongly affects success), so the 2/3-never-engaged split could genuinely be a coverage gap rather than commitment — which is why kkanbu wants the disentangling experiment.

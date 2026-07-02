@@ -1,0 +1,32 @@
+{
+  "1_id_category": "privileged_rl-B0 \u2014 privileged_rl / asymmetric PPO V5 baseline",
+  "2_motivation": "Seed the privileged_rl anchor with the best manually-tuned privileged policy (V5 75D).",
+  "3_description": "brax PPO (privileged critic), V5 75D obs (k=3); standard (non-curriculum) training at density 0.04; checkpoint `data/navigation/privileged_rl/75D/Go1NavigationForestEnvV5_20260409_072959/training/checkpoints/000506880000`. Eval at standard `circle_radius=0.3`.",
+  "recipe": {
+    "rl_config": {
+      "entropy_cost": 0.0112,
+      "learning_rate": 0.0005,
+      "discounting": 0.9951,
+      "gae_lambda": 0.9542,
+      "batch_size": 6400,
+      "unroll_length": 25,
+      "num_timesteps": 500000000.0
+    },
+    "hparam_path": "data/navigation/privileged_rl/75D/hparam_tuning/Go1NavigationForestEnvV5_optuna_20260409_052504/best_params.json",
+    "restore_checkpoint_path": "data/navigation/privileged_rl/75D/Go1NavigationForestEnvV5_20260409_014955/training/checkpoints/000125798400",
+    "output_checkpoint": "data/navigation/privileged_rl/75D/Go1NavigationForestEnvV5_20260409_072959/training/checkpoints/000506880000",
+    "provenance": "orchestrator-verified vs B0 run training_progress.json (pure_rl_family_baseline_correction.md); discounting + batch_size + unroll_length + num_timesteps confirmed from training_progress.json @ checkpoints/000021120000 (run 20260409_072959), 2026-06-25"
+  },
+  "4_expected_result": "@0.04 = 99%; 6-density composite \u2248 90.3 (single-seed). Anchor: state/anchors/privileged_rl.json.",
+  "expected_falsification": "if a confirmatory re-eval at radius 0.3 scores < ~92% @0.04, the single-seed number was optimistic.",
+  "5_actual_result": "Composite 90.3 [90.3,90.3] (single_seed=True, provisional=False, densities_present=['0.01', '0.02', '0.04', '0.08', '0.12', '0.16'], obs_dim=75). Per-density: 0.01:99.0 | 0.02:100.0 | 0.04:99.0 | 0.08:91.0 | 0.12:89.0 | 0.16:64.0. Source checkpoint: data/navigation/privileged_rl/75D/Go1NavigationForestEnvV5_20260409_072959/training/checkpoints/000506880000. Anchor: state/anchors/privileged_rl.json (reconciled 2026-06-25, 6-density VPN re-eval landed).",
+  "6_analysis": null,
+  "7_gap_and_future": null,
+  "id": "privileged_rl-B0",
+  "stream": "privileged_rl",
+  "batch": 0,
+  "status": "complete",
+  "reopen_candidate": false,
+  "source_path": "data/navigation/privileged_rl/75D/Go1NavigationForestEnvV5_20260409_072959/training/checkpoints/000506880000",
+  "build_commit": "b315082287a78d228c590837920235b39cce30bd"
+}

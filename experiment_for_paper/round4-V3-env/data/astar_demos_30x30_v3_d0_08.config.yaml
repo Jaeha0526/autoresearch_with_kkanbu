@@ -1,0 +1,27 @@
+env_version: v3
+max_scenarios: null
+batch_size: 50
+max_steps: 3000
+seed: 42
+scenario_path: experiment_for_paper/round4-V3-env/data/scenarios_30x30_v3_d0_08.pkl
+output: experiment_for_paper/round4-V3-env/data/astar_demos_30x30_v3_d0_08.hdf5
+locomotion_checkpoint: example_data/locomotion/Go1JoystickFlatTerrain_20251013_204628/training/checkpoints/000100270080
+room_xdim: 30
+room_ydim: 30
+controller:
+  max_speed: 0.75
+  max_yaw_rate: 0.75
+  lookahead_distance: 3.0
+  goal_threshold: 0.5
+locomotion:
+  obs_size: 48
+  epsilon: 1e-6
+data:
+  max_obstacles: 300
+  invalid_obstacle_value: -1000.0
+performance:
+  estimated_time_per_scenario: 3
+  jit_compile_timeout: 300
+thresholds:
+  goal_reached: 0.5
+  reward_success: 0.5

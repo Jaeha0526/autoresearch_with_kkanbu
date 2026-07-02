@@ -1,0 +1,49 @@
+{
+  "name": "Obstacle Size Generalization",
+  "description": "Test student policy performance across varying obstacle sizes (radius)",
+  "base_config": "default",
+  "variations": [
+    {
+      "name": "Very Small",
+      "label": "0.10m radius",
+      "obstacle_config": {
+        "radius": 0.10
+      }
+    },
+    {
+      "name": "Small",
+      "label": "0.20m radius",
+      "obstacle_config": {
+        "radius": 0.20
+      }
+    },
+    {
+      "name": "Baseline",
+      "label": "0.30m radius (Training)",
+      "obstacle_config": {
+        "radius": 0.30
+      }
+    },
+    {
+      "name": "Large",
+      "label": "0.40m radius",
+      "obstacle_config": {
+        "radius": 0.40
+      }
+    },
+    {
+      "name": "Very Large",
+      "label": "0.50m radius",
+      "obstacle_config": {
+        "radius": 0.50
+      }
+    },
+    {
+      "name": "Extreme",
+      "label": "0.60m radius",
+      "obstacle_config": {
+        "radius": 0.60
+      }
+    }
+  ]
+}

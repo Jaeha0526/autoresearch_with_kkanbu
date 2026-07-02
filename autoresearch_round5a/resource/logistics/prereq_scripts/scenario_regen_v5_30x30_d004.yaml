@@ -1,0 +1,40 @@
+# Scenario generation config for Round 5 prereq C1 — V5 / 30x30m / δ=0.04.
+# boundary_safety_margin=0.5 matches the value used in every V5 RL training
+# config (Go1NavigationForestEnvV5/{pure_rl,privileged_rl,...}/training_config.py),
+# so the A*-planned expert paths embed the same safety boundary the RL envs penalize.
+
+num_scenarios: 11000   # ~94.5% success rate yields ≥10k usable scenarios after filtering
+num_workers: null      # cpu_count() - 1
+seed: 42
+
+output: "data/imitation/forest/scenarios_30x30_v5.pkl"
+
+# Environment
+room_xdim: 30.0
+room_ydim: 30.0
+wall_buffer: 1.0
+
+goal:
+  goal_radius: 0.5
+  min_goal_distance: 5.0
+  max_goal_distance: 10.0
+
+obstacles:
+  intensity: 0.04                # V5 training density
+  boundary_safety_margin: 0.5    # matches V5 RL configs (see file header)
+  max_obstacles: 300
+
+# A* planner
+grid_resolution: 0.2
+max_iterations: 50000
+obstacle_radius: 0.3
+robot_radius: 0.3
+min_clearance: 1.0
+
+# Line-of-sight smoothing reduces success rate per the default config comment
+enable_smoothing: false
+
+collision_check_samples: 20
+max_sampling_attempts: 100
+min_start_goal_distance: 5.0
+goal_seed_offset: 1000000

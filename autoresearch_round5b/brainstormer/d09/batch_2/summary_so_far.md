@@ -1,0 +1,38 @@
+# Summary So Far — Brainstormer, Stream `d09`, Batch 2
+
+## 1. This stream-batch's websearch findings
+Source: `autoresearch_round5b/websearches/d09/batch_2/report.md` (+ `summary_so_far.md`).
+- **The B2 proximity-gated penalty has strong named precedent and a clear theory of why B1's uniform version failed.** L2C2 (arXiv 2202.07152) shows GLOBAL/uniform smoothness over-smooths and degrades competence — it explicitly beat CAPS by going state-LOCAL; SPReD (2509.15981) and GUIDE/TSUM (2505.13837) show CONDITIONAL smoothing ("precise near obstacles, less critical in open space" is GUIDE's literal motivation). Our obstacle-proximity gate is a simpler geometric instance of an established principle → de-risks the gated arm (websearch turn 1).
+- **Two §5-legal design templates for the asymmetric penalty** (websearch report l.77, turn 3):
+  (a) **Gate-the-WHERE** — apply the consistency/augmentation term only to open-space samples (SVEA 2021 / SADA 2405.17416 / SCPL 2502.08336; "selective augmentation beats uniform"; SADA covers geometric augs like our beam occlude/clear);
+  (b) **Gate-the-WHAT** — a SELECTIVE Jacobian / input-gradient penalty (J-SIGR 2207.13036) that cuts spurious LIDAR sensitivity while sparing load-bearing near-obstacle sensitivity, matching B1's weight-level Jacobian-gain mechanism.
+- **The collision-competence lever, if combined, must be a FIXED-DATASET BC reweighting, not data re-collection.** SAFE-GIL (2404.05249) — the obvious collision lever — was fetch-verified to require NEW demos → FORBIDDEN under §5. In-spec replacement is Balanced-BC (2508.06319) / DR-BC (2510.01479): upweight near-obstacle samples in the BC loss on the fixed set. (Held as a lower-priority combine option, not the primary slot — see §6.)
+- **Reporting reminder carried from B1 part 7**: the stabilizer may CAP tail upside — control A's best seed (81.06) beat EVERY B seed. Report best-seed alongside mean and check whether gating restores the high-competence tail.
+
+## 2. Project conventions for this stream
+d09 = `class: new`, `specificity: totally_new_idea` (project.yaml `streams`). Verbatim anchors:
+- program.md §13.1: *"How do we get a neural-network policy to do the right thing in situations it has never seen, instead of memorizing the training conditions? ... The goal is the smallest gap between in-distribution and out-of-distribution performance."*
+- program.md §4.4 (seed protocol): *"Single-seed-only is acceptable for paradigm-discovery / feasibility checks in streams 8-9 (cratered or borderline seed-1 results, or `totally_new` slots that need to fail fast)."* Else full 1+2.
+- program.md §5 immutable: *"Training distribution is fixed throughout training (no curriculum learning)... Optimization-side schedules (LR, warmup, batch size, exploration noise / entropy coefficient) are permitted — these are not curriculum."*
+- program.md §5 immutable: *"Training data scale: keep roughly the same order of magnitude of demonstrations (10k-scale, not 10× more)."* (→ NO re-collection; SAFE-GIL route forbidden.)
+- ADR 0009 / project.yaml: d08/d09 are anchorless; `anchor_reference = null`; the bar is the card's `expected_falsification` clause. Confirmed: no `state/anchors/d09.json` exists.
+
+## 3. Within-stream prior cards (R5)
+`experiment_cards/d09/batch_1/B1.json` — category: BC + on-the-fly LIDAR density-shift view augmentation + lambda=1.0 output-consistency loss, paired vs un-augmented control. Status: complete, 3 seeds. `reopen_candidate=False`.
+- **Result (part 5):** B-A = **+1.98 pp composite, 95% CI [-0.83, +4.06] SPANS 0** (seed_2 reverses). Favorable-but-inconclusive. The ONLY per-density paired CI excluding 0 is d=0.04 (+3.67, ID). d=0.08 is NEGATIVE on the mean (-1.67, B worse). B is much lower cross-seed variance (sd 0.51 vs 2.07).
+- **Mechanism (part 6, weight-level confirmed):** the lambda=1.0 uniform penalty **HALVES the LIDAR->command Jacobian gain** (vyaw 2.20->1.07, vx 0.37->0.19), concentrated in steering, LIDAR-SPECIFIC (goal->command gain preserved, B/A~1.0). It is a **LIDAR DESENSITIZER / control-law stabilizer**. Its whole composite win decomposes into (a) seed-variance collapse + (b) open-space oscillation-freeze removal (the §13.6 yaw-flip failure: frozen_open d04 4.7->1.7, d12 6.0->2.3). **Obstacle-avoidance competence gain ~ ZERO**: collisions unchanged at every density, WORSE at d=0.08 (10.3->14.0). Collisions are the dominant OOD failure — the "collision wall" — invisible to a global consistency penalty.
+- **Direction (part 7, recommended B2):** PROXIMITY-GATED / asymmetric penalty — apply the consistency penalty ONLY on open-space samples (nearest beam beyond a clutter threshold), leave near-obstacle steering UNREGULARIZED, so the policy keeps full LIDAR->yaw gain where it must avoid obstacles but is denoised in open space. *Predicted signature: preserves the timeout/freeze reduction at every density AND erases the d=0.08 collision regression (10.3->14.0 should not recur); if collisions still rise, the forward-commit shift (not the gain drop) is the driver — itself a clean falsification.* Promoted tools: `consistency_penalty_lidar_sensitivity_probe.py`, `cross_seed_behavioral_dispersion.py`.
+- B1 substrate detail to preserve: BC velocity trainer (`bc_trainer.py`) on `data/imitation/forest/v5_clean.hdf5`; pil_control B0 recipe — `action_history_len=0` (66D obs), ~600k steps, batch 1024, lr 1e-3 cosine, warmup 1000; eval via `main.py evaluate` with pil_control eval config (`pil_mode=True`), six-density sweep, determinism flags.
+
+## 4. Cross-stream R5 cards relevant to this stream
+None whose part 7 directly references d09. d09 is anchorless and self-contained on the BC substrate; the consistency-penalty mechanism is internal to this stream's lineage. (pil_control shares the BC substrate but its cards do not direct this stream's gating design.)
+
+## 5. Reopen candidates in this stream
+None. B1 is the only prior d09 card; `reopen_candidate=False`; B1 was the filled slot (completed, not skipped). No previously-skipped candidates to retry/drop.
+
+## 6. What is UNKNOWN
+The decisive open question, set up exactly by B1's weight-level mechanism:
+1. **Is B1's freeze-removal win separable from its collision harm along the obstacle-proximity axis?** B1 proved the harm and the win are the *same* uniform LIDAR->yaw gain cut (open-space -> freeze-removal; near-obstacle -> blunted avoidance -> worse d=0.08 collisions). The untested claim: if we GATE the penalty to open-space samples only, do we keep the freeze-removal AND restore the near-obstacle gain (erasing the d=0.08 collision regression)? This is the whole batch-2 hypothesis.
+2. **Which gate template is the cleanest SINGLE matched-variable change vs B1?** Gate-the-WHERE (open-space-only consistency loss) changes exactly ONE thing vs B1 — a per-sample binary mask on the *same* loss — so B2-vs-B1 reads purely as "what does gating do?". Gate-the-WHAT (J-SIGR) replaces the loss *form*, confounding the comparison. The UNKNOWN is whether the cleaner gate-the-WHERE recovers the predicted signature; if not, that itself localizes the collision driver to the forward-commit shift rather than the gain cut.
+3. **Does removing the near-obstacle desensitization restore the high-competence tail?** B1's variance collapse capped upside (A's best seed beat every B seed). If gating preserves near-obstacle gain, does B's best seed recover toward / above A's best? (Report best-seed alongside mean.)
+4. **NOT to be conflated:** a fixed-dataset near-obstacle BC reweighting (Balanced-BC/DR-BC) is a DISTINCT, in-spec collision lever — but bundling it with gating in one arm would make the result un-attributable. Held as a deliberately-deferred future arm (§7 of report), not this slot.

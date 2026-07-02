@@ -1,0 +1,58 @@
+# IQL Optimal Configuration
+# Tuned from hyperparameter experiments on 30x30 room, evaluated on 60x60 room
+# Best success rate: 93.33% on 60x60m room with 0.04 obstacle density
+
+algorithm: iql
+experiment_name: iql_optimal
+
+# Training settings
+num_steps: 600000
+batch_size: 256
+steps_per_update: 100
+
+# Learning rate (Phase 1: LR Experiment)
+# Best: lr=0.0003, cosine schedule, 1000 warmup steps
+learning_rate: 0.0003
+lr_schedule: cosine
+warmup_steps: 1000
+min_lr_ratio: 0.01
+
+# IQL hyperparameters (Phase 2: IQL Hyperparams Experiment)
+# Best: defaults - expectile=0.7, temperature=3.0, discount=0.99
+expectile: 0.7
+temperature: 3.0
+discount: 0.99
+
+# AWR settings
+awr_clip_min: 0.0
+awr_clip_max: 5.0
+awr_max_weight: 20.0
+awr_normalize_weights: true
+
+# Target network
+target_update_rate: 0.005
+
+# Network architecture (Phase 3: Architecture Experiment)
+# Best: baseline architecture
+actor_hidden_sizes: [256, 256]
+critic_hidden_sizes: [256, 256, 256]
+value_hidden_sizes: [256, 256, 256]
+
+# Early stopping
+patience: 50
+min_improvement: 0.001
+
+# Evaluation
+eval_frequency: 10000
+checkpoint_frequency: 50000
+
+# Reward
+reward_type: path_following
+proximity_scale: 5.0
+waypoint_index: 0
+velocity_dt: 0.5
+
+# Normalization (not used - dataset already normalized)
+normalize_rewards: false
+normalize_actions: false
+critic_weight_decay: 0.0

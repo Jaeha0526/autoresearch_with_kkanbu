@@ -1,0 +1,31 @@
+# Plain PIL Control MLP (no attention, no MAF0, no action history)
+# Retraining the round4 baseline under round5 hyperparameters so that all
+# PIL Control variants share identical network/optimizer/schedule settings
+# and the only dataset-dependent factors are isolated in the 2x2 ablation:
+#   (MAF=0.3 | MAF=0.0) x (no hist | Hist K=3).
+# Hyperparameters mirrored exactly from
+# pil_control_maf0_actionhist3/train_config.yaml.
+
+dataset: experiment_for_paper/round4-V3-env/data/astar_demos_30x30_v3.hdf5
+save_dir: experiment_for_paper/round5/pil_control/training
+
+# Architecture
+attention: false
+hidden_sizes: "512,256,128"
+
+# Training hyperparameters — IDENTICAL to other round5 PIL Control runs
+num_steps: 600000
+batch_size: 512
+learning_rate: 0.001
+lr_schedule: cosine
+warmup_steps: 3000
+min_lr_ratio: 0.01
+
+# Validation & early stopping
+validation_split: 0.1
+patience: 50
+min_improvement: 0.001
+eval_frequency: 500
+checkpoint_frequency: 5000
+
+seed: 42

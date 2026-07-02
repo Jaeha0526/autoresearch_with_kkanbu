@@ -1,0 +1,29 @@
+# PIL Control Architecture Experiment: Smaller Network
+# Config: 256,128,64 (~43K parameters)
+# Rationale: Test if simpler velocity prediction task needs less capacity
+
+num_steps: 600000
+batch_size: 1024
+
+# Network architecture - smaller
+hidden_sizes: "256,128,64"
+
+# Learning rate - Best from LR experiment (76.5% success): 5e-3 cosine w5k
+learning_rate: 0.005
+lr_schedule: "cosine"
+warmup_steps: 5000
+min_lr_ratio: 0.01         # Decays to 5e-5
+
+# Early stopping
+early_stopping: true
+patience: 20
+min_improvement: 0.001
+
+# Output
+save_dir: "data/navigation/imitation/evaluation/forest/pil_control/architecture_experiment"
+
+# Training settings
+validation_split: 0.001
+eval_frequency: 2000
+checkpoint_frequency: 20000
+seed: 42

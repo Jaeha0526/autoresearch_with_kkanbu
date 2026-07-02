@@ -1,0 +1,12 @@
+# Iteration 2 — Stream `d06`, Batch 2
+
+## ENOUGH (kkanbu closing statement)
+> ENOUGH.
+>
+> Here's why. The whole point of d06's slot was to disambiguate two competing mechanisms for the collision-dominated tail: bearing-loss (the symmetric pool collapsing direction) versus velocity-saturation (reactive commitment at closing speed above the demo ceiling). The field evidence has now sorted itself cleanly — 2603.06729 lands a scheme-only, no-architecture closing-speed penalty that extends the density operating range past the training distribution, and the d06-B1 caveat (eval vx 1.75-1.88 against a ~1.25 demo ceiling, collision-dominated tail) is mechanistically the *exact* reactive-commitment signature that paper fixes. That convergence — independent field evidence pointing at the same failure I'm seeing in my own numbers — is the pre-rational pull I trust; orphan results quietly lining up into one direction. And it sits squarely on my standing prior that the cheapest reliable route to the invariant circuit runs through training scheme, not architecture. The bearing-preserving attention head, by contrast, only ever surfaced as a design candidate with *no* prior art closing an extreme-OOD tail — soft-argmin-for-bearing is novel-ish, untested at the tail. So more searching there buys me coverage of the idea space, not signal.
+>
+> So the slot's shape: make it the disambiguating control, not a bet on both at once. A single-coefficient closing-speed / inverse-TTC reward penalty on the restore recipe, everything else held fixed, swept as one scalar (piloted — there's no literature constant). That isolates the velocity-saturation hypothesis cleanly: if the closing-speed penalty alone closes the delta=0.16 collision tail without giving back the low-density bands, then the tail was reactive-commitment, NOT bearing-loss, and the architecture branch is unnecessary. That's the deliberate-constraint move I always reach for — strip one explanation so surviving generalization has to come from the mechanism I actually named. Keep the bearing-architecture branch parked as the fallback the scheme-only result would *fail into* if the penalty doesn't close it. Run the cheap, decisive control first.
+
+## Notes
+- kkanbu (profile=scientist, learn=False, session reused) returned ENOUGH at turn 2 — well under the 5-iteration cap.
+- No new search terms requested. Loop stops here per §3.2 step 3.

@@ -1,0 +1,64 @@
+{
+  "id": "d09-B6",
+  "stream": "d09",
+  "batch": 6,
+  "category": "Direct causal ablation of the k=3 action-history copycat coupling \u2014 a training-scheme intervention on the SAME BC objective (kkanbu: \"method, not data, not architecture\"). A 5-arm decoupling ablation with a jacobian-distance-invariance selection gate.",
+  "created_utc": "2026-07-02T10:29:57Z",
+  "worktree_path": "<repo-root>/autoresearch_round5a/worktrees/d09/B6-E1",
+  "source_iteration": "<repo-root>/autoresearch_round5a/brainstormer/d09/batch_6/iteration_2.md",
+  "reopened_from": null,
+  "1_id_category": "d09-B6 \u2014 5-arm action-history copycat DECOUPLING ablation on the frozen d09-B5 BC recipe {ARM1 stop-gradient / ARM2 deterministic no-KL linear-dropout bottleneck / ARM3 50% history-dropout / ARM4 DART stochastic-perturbation contrast / ARM5 preserve-coupling OFF control}, SELECTED on jacobian distance-invariance (g_recent flat near\u2248far, low CV) co-moving with OOD d0.16 recovery \u2014 NOT composite; adversarial removal excluded as \u00a75-illegal",
+  "2_motivation": "B5 handed me the mechanism \u2014 OFF is a copycat whose yaw couples to its own recent action history (g_recent 1.22 near \u2192 -0.32 far, sign-flip; k_e\u22480), and DART wins by structurally perturbing that channel so its jacobian is distance-invariant (flat 0.13 near AND far). But DART sheds the crutch stochastically. The whole point of B6 is to test the coupling DIRECTLY: if I sever the g_recent channel at training time so the policy structurally CANNOT lean on the self-echo, and it recovers DART-level OOD generalization, then distance-invariance of the jacobian is the real discriminator \u2014 not any gain magnitude. I withheld promoting that to THE criterion pending exactly this replication, so this is the experiment that either earns the promotion or breaks my story.",
+  "3_description": "CONCRETE CONFIG (kkanbu, verbatim): all arms mutate ONLY the action-history intervention, B5 recipe otherwise frozen (LIDAR-Attention, k=3 velocity BC, MLP 512/256/128, V5, \u03b4=0.04, six-density eval, no value head, no shaping, LR 1e-3 cosine, batch 512, 600k, warmup 1000, patience 50):\n  ARM 1 \u2014 STOP-GRADIENT: forward-pass the k=3 action-history embedding as normal, but stop_gradient on that input branch so no gradient flows back through the history channel. The policy can read history at inference but cannot shape its representation to exploit the self-echo during training. (kkanbu's own novelty \u2014 no direct precedent.)\n  ARM 2 \u2014 DETERMINISTIC LINEAR/DROPOUT BOTTLENECK: route the action-history channel through a narrow deterministic linear bottleneck (e.g. 3\u21921 dim) plus fixed-rate dropout \u2014 architecture-only, NO KL, NO stochastic-latent term. Strangles channel capacity so the copycat shortcut can't fit through.\n  ARM 3 \u2014 HISTORY-DROPOUT baseline: 50% history dropout per 2404.02524, cheap contrast.\n  ARM 4 \u2014 DART: B4/B5 re-run, the stochastic-perturbation shed-route contrast.\n  ARM 5 \u2014 PRESERVE-COUPLING control: full k=3 history, no intervention (= OFF), the copycat-preserving negative.\n  SELECTION PROTOCOL: jacobian distance-invariance via tools/manifold_distance_invariance_summary.py across the six OOD densities \u2014 flat-near-AND-far, NOT the composite. Corroborate with tools/matched_state_gain_vs_manifold_distance.py on the 756-state pool for g_recent (want it FLAT and low like DART's 0.13, not sign-flipping like OFF's 1.22\u2192-0.32) and k_e staying stable \u2014 the sensitivity structure has to hold up under BOTH readouts. ...and I only count a decoupling arm as having decoupled the policy from action-history if the jacobian distance-invariance is corroborated by g_recent behaving flat across the density sweep AND k_e staying stable \u2014 i.e. the sensitivity structure has to hold up under both readouts, not one. PASS RULE: across the six densities a decoupling arm 'won' if g_recent is flat near\u2248far with low CV in the same run where OOD success recovers at the tail \u2014 the jacobian invariance and the generalization have to co-move. One without the other is not a win; that's the whole crux.\n\nPER-ARM \u00a75-LEGALITY RULING (kkanbu, iteration 2, verbatim \u2014 LOAD-BEARING, the no-new-loss hard line is the R4-halt-adjacent risk; builder/reviewer MUST enforce it):\n- ARM 1 stop-gradient on the action-history input: LEGAL. It's a gradient-flow change on the same BC objective, no new loss term added.\n- ARM 2 deterministic linear/dropout bottleneck (no KL): LEGAL \u2014 architecture-only, objective untouched. And yes, confirmed: a KL-divergence information-bottleneck on a stochastic latent adds a new loss term to the objective and would be \u00a75-illegal, which is exactly why I chose the deterministic no-KL bottleneck \u2014 I wanted the bottleneck as a structural intervention, not a new training signal.\n- ARM 3 history-dropout: LEGAL. Input/regularization change, same objective, no new loss.\n- ARM 4 DART: LEGAL. It's a data-synthesis contrast on the identical BC objective \u2014 the lever is data, not a new loss.\n- ARM 5 preserve-coupling control (=OFF): LEGAL. It's the reference control, no modification to loss or paradigm.\n- ADVERSARIAL REMOVAL (2010.14876): \u00a75-ILLEGAL for the core ablation. Its adversarial head introduces a new adversarial objective \u2014 a new loss and effectively a new training paradigm \u2014 so it can't sit inside the core ablation. Kept out; at most an outer comparison point.\nFINAL LEGAL ARM SET: {ARM 1 stop-gradient, ARM 2 deterministic no-KL bottleneck, ARM 3 history-dropout, ARM 4 DART, ARM 5 preserve-coupling/OFF control}. Adversarial removal excluded from the core.\n\nMECHANISM BASIS (from B5 + websearch): the k=3 action-history self-echo d09-B5 isolated is the classic COPYCAT / causal-confusion shortcut (de Haan/Jayaraman/Levine 2019 \"Causal Confusion in Imitation Learning\" 1905.11979; \"Fighting Copycat Agents in BC from Observation Histories\" 2010.14876). d09-B5 finding: OFF was over-trained (val-loss selection walked it into the DEEPEST copycat checkpoint, 554k) into a manifold-parasitic copycat; DART sheds the self-echo crutch stochastically \u2192 its jacobian is distance-invariant (flat near AND far).",
+  "4_expected_result": "the jacobian metric moves toward flat g_recent, near\u2248far, with low CV (the distance-invariance target), and the load-bearing move is at the high-density tail \u2014 d0.16 climbing off OFF's 17% floor back toward DART's 70%, with the composite lifting off 34.99 toward the 80.67 neighborhood. I'd call anything landing d0.16 roughly in the 60\u201370% band with a composite in the high-70s to ~80 a genuine recovery of DART-level generalization; below that it's partial and I won't oversell it.",
+  "expected_falsification": "The mechanism is falsified if a decoupling arm produces a distance-invariant jacobian (flat g_recent, low CV) yet d0.16/composite stays near the OFF floor, OR if DART-level generalization reappears while the jacobian collapses or sign-flips across distance \u2014 either dissociation breaks the claimed link.",
+  "anchor_reference": null,
+  "5_actual_result": null,
+  "6_analysis": null,
+  "7_gap_and_future": null,
+  "status": "running",
+  "reanalysis_progress": null,
+  "job_ids": [
+    "64727866-77 (seed-1: DART+5arm train+5eval+select-gate)"
+  ],
+  "logs": {},
+  "scripts_path": {
+    "data_gen": "<repo-root>/autoresearch_round5a/worktrees/d09/B6-E1/scripts/00_data_gen.sh",
+    "train": "<repo-root>/autoresearch_round5a/worktrees/d09/B6-E1/scripts/01_train.sh",
+    "eval": "<repo-root>/autoresearch_round5a/worktrees/d09/B6-E1/scripts/02_eval.sh",
+    "select": "<repo-root>/autoresearch_round5a/worktrees/d09/B6-E1/scripts/03_select.sh",
+    "submit": "<repo-root>/autoresearch_round5a/worktrees/d09/B6-E1/scripts/submit.sh",
+    "submit_seeds_2_3": "<repo-root>/autoresearch_round5a/worktrees/d09/B6-E1/scripts/submit_seeds_2_3.sh"
+  },
+  "output_paths": {
+    "training": "<outputs-root-5a>/d09/B6/training",
+    "eval": "<outputs-root-5a>/d09/B6/eval",
+    "logs": "<outputs-root-5a>/d09/B6/logs"
+  },
+  "build_commit": "4dc90ca9bd50b3fdacbeb8ac68b42939502b32f4",
+  "build_notes": [
+    "5 arms differ ONLY by the action-history intervention on the FROZEN d09-B5 OFF BC recipe (Attention, k=3, MLP 512,256,128, LR 1e-3 cosine, batch 512, 600k, warmup 1000, patience 50, no value head, no shaping, \u03b4=0.04, canonical v5_clean). Recipe inherited VERBATIM from B5/B4 (d09 anchorless, no batch_0); core MLP immutable.",
+    "\u00a75 HARD LINE enforced: NO new loss term in any arm. ARM1 stopgrad=jax.lax.stop_gradient on the history branch OUTPUT (grad-flow only; smoke-verified history_proj |grad|=0 vs 0.81 for off). ARM2 bottleneck=deterministic nn.Dense(1)+nn.Dropout(0.5), NO KL/variational term. ARM3=50% nn.Dropout on history input. ARM4 DART=data-synthesis contrast (off recipe). ARM5 off=plain B5 OFF. Adversarial removal (2010.14876) NOT implemented (excluded as \u00a75-illegal).",
+    "networks/student_policy_network.py: history_intervention/history_bottleneck_dim/history_dropout_rate attrs + call-time deterministic arg. off/stopgrad/dropout are PARAM-IDENTICAL to plain (305604 params) and identity at inference; only bottleneck adds history_bottleneck (305358). off reproduces B5 byte-for-byte.",
+    "bc_trainer.py: _train_step lazily builds+caches jitted step; dropout/bottleneck arms pass deterministic=False + per-step folded 'dropout' rng; off/non-attention path byte-identical to prior. best_info.json persists history_intervention/bottleneck_dim/dropout_rate.",
+    "load_checkpoint.py (EVAL-adjacent, FLAGGED for reviewer): velocity+lidar_attention branch reads history_intervention from best_info.json and rebuilds the SAME arch so ARM2 bottleneck params restore (partial_restore would shape-mismatch history_proj otherwise). Does NOT touch evaluator.py / eval semantics \u2014 same pattern as existing pointnet_attention/fourier/histogram arch branches. Deterministic default True \u2192 dropout identity at eval.",
+    "SELECTION is NON-composite (03_select.sh): matched_state_gain_vs_manifold_distance.py (g_recent partial 2:74 + k_e partial 2:1) over ONE shared 5-arm eval-state pool \u2192 manifold_distance_invariance_summary.py \u2192 per-arm CV/near-vs-far/sign-flip. Composite recorded for context only. Analyzer applies co-movement verdict (flat low-CV g_recent AND OOD d0.16 ~60-70% in same run; k_e stable).",
+    "analysis/jacobian_sensitivity_by_region.py = FORK of the promoted tool with bottleneck-aware build_net (reads history_intervention from best_info). 03_select puts analysis/ FIRST on PYTHONPATH so matched_state_gain imports the fork; main-tree tools UNMODIFIED. Round-trip smoke-verified: eval loader + forked jsr both reconstruct+restore the ARM2 bottleneck checkpoint with no shape error.",
+    "imitation/dart/ ported VERBATIM from B5 (ARM4). 00_data_gen regenerates v5_dart_on.hdf5 deterministically (num-synth 250000, noise 1.0, floor 1.5, seed 0) \u2192 byte-identical to B5's DART dataset; idempotent. ARMs 1/2/3/5 train on v5_clean directly (no data gen).",
+    "Card-specified hyperparams: bottleneck_dim=1 (card 'e.g. 3\u21921'), history_dropout_rate=0.5 (card '50%'). No TBD markers (card fully specified).",
+    "GPU: train nvidia_h200 4h (BC reads stored-obs LIDAR, no jit re-raycast \u2192 no h200 NaN); eval nvidia_h200 12h with det flags (SAME tier for all 5 arms \u2192 cross-arm comparability); select p100 1.5h (CPU jacobians). example_data symlink created (gitignored) for eval relative loco path. submit.sh=seed1; submit_seeds_2_3.sh=seeds 2+3.",
+    "Smoke tests (scratchpad/, gitignored): smoketest_build.py all 5 arms PASSED; full bottleneck trainer run (30 steps synthetic hdf5) \u2192 Training Complete + best_info persisted + eval/jsr round-trips OK."
+  ],
+  "review_notes": [
+    {
+      "utc": "2026-07-02T10:59:15Z",
+      "verdict": "PASS",
+      "model": "opus",
+      "summary": "All 6 checks clean: \u00a75 no-new-loss hard line held (pure MSE all arms; ARM1 pure stop_gradient, ARM2 deterministic Dense(1)+Dropout no-KL, no adversarial), non-composite jacobian distance-invariance selection, restore-only load_checkpoint edit not touching evaluator.py, core MLP (512,256,128)/LIDAR/V5/\u03b4=0.04 immutables intact, scripts bash -n clean with unified eval + weighted composite.",
+      "handoff": "<repo-root>/autoresearch_round5a/worktrees/d09/B6-E1/notes/handoff_code_reviewer.md"
+    }
+  ],
+  "debug_notes": [],
+  "advisor_consults": [],
+  "reopen_candidate": false
+}

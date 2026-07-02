@@ -1,0 +1,48 @@
+# Configuration file for generate_scenarios_parallel.py
+# Generate pre-planned scenarios for forest navigation using parallel A* planning
+
+# Basic scenario generation parameters
+num_scenarios: 10 # 11000  # Number of scenarios to generate. With a 94.5% success rate, this yields at least 10k successful scenarios.
+num_workers: null    # Number of parallel workers (null = cpu_count() - 1)
+seed: 42            # Base random seed for scenario generation
+
+# Output configuration
+output: "experiment_for_paper/data/scenarios_30x30_test.pkl"  # Output pickle file path
+
+# Environment parameters
+room_xdim: 30.0     # Room width in meters
+room_ydim: 30.0     # Room length in meters
+wall_buffer: 1.0    # Margin from room boundaries when sampling positions (meters)
+
+# Goal configuration section (required by collect_demos_vmap.py)
+goal:
+  goal_radius: 0.5           # Goal radius for demo collection (meters)
+  min_goal_distance: 5.0     # Minimum distance between start and goal positions (meters)
+  max_goal_distance: 10.0    # Maximum distance between start and goal positions (meters)
+
+# Obstacle configuration section (required by collect_demos_vmap.py)  
+obstacles:
+  intensity: 0.04            # Obstacle density (trees per m²). Default: 0.04 (1/25)
+  boundary_safety_margin: 0.5   # Obstacle clearance radius for path planning (meters)
+  max_obstacles: 300         # Maximum number of obstacles per scenario
+
+# A* planner settings
+grid_resolution: 0.2      # A* grid resolution in meters
+max_iterations: 50000     # Maximum A* iterations before giving up
+obstacle_radius: 0.3      # Base obstacle radius in meters
+robot_radius: 0.3         # Robot radius in meters
+min_clearance: 1.0        # Minimum distance from obstacles for start/goal positions
+
+# Deprecated feature (keep disabled for best performance)
+enable_smoothing: false   # Line-of-Sight path smoothing 
+                          # NOT RECOMMENDED: Reduces success rate from 81.4% to 41.6%
+
+# Collision checking settings
+collision_check_samples: 20    # Number of points to sample along line for collision detection
+
+# Position sampling settings
+max_sampling_attempts: 100     # Maximum attempts to find valid start/goal positions
+min_start_goal_distance: 5.0   # Minimum distance between start and goal positions (meters)
+
+# Seed offsets
+goal_seed_offset: 1000000      # Offset added to scenario seed for goal position sampling

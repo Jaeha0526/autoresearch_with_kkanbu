@@ -1,0 +1,9 @@
+"""Baseline (δ=0.04) — IQL MLP V5 (V2 knobs)."""
+from configs.Go1NavigationForestEnvV5.generalizability.iql_mlp.eval_generalizability import (
+    ENV_NAME, get_base_env_config, EVAL_CONFIG as BASE_EVAL_CONFIG,
+)
+ENV_CONFIG = get_base_env_config()
+EVAL_CONFIG = BASE_EVAL_CONFIG.copy_and_resolve_references()
+EVAL_CONFIG.intensities = [0.04]
+EVAL_CONFIG.room_sizes = []
+EVAL_CONFIG.shape_configs = []

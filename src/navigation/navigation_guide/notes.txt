@@ -1,0 +1,4 @@
+training: navigation_trainer_ppo.py, navigation_trainer.py, and train_hierachial_binary_success.py
+seem to require different parameters. 
+evaluate_navigation_final.py and evaluate_navigation_hierarchical.py don't
+seem to be used.

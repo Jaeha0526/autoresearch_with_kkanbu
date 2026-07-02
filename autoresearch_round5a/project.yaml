@@ -1,0 +1,92 @@
+# autoresearch_round5a/project.yaml
+# Project-specific configuration for R5 subagents (Layer A per ADR 0001).
+# Subagents read this at startup; do NOT hardcode paths/profile/stream names elsewhere.
+#
+# PATH PORTABILITY (per docs-audit 2026-05-30):
+# All path entries below are RELATIVE to ${PROJECT_ROOT}, where PROJECT_ROOT
+# is computed at runtime by the subagent preamble in _shared/universal_context.md
+# (via `git rev-parse --show-toplevel`). This lets any user who has cloned
+# `playground_test` run autoresearch_round5a from their own checkout without
+# editing this file.
+#
+# The kkanbu profile name is NOT a path and stays absolute: every clone uses
+# the same `scientist` profile (per ADR 0014, superseding ADR 0010). The
+# canonical DB snapshot is installed via G2
+# (resource/logistics/prerequisites.md).
+
+paths:
+  # All paths relative to PROJECT_ROOT (the playground_test repo root).
+  # The preamble in _shared/universal_context.md absolutifies them at runtime.
+  round_root: autoresearch_round5a
+  outputs_root: ../autoresearch_outputs_round5a     # sibling of playground_test
+  venv: venv
+  locomotion_checkpoint: example_data/locomotion/Go1JoystickFlatTerrain_20251013_204628/training/checkpoints/000100270080
+  demo_dataset: data/imitation/forest/v5_clean.hdf5
+  demo_dataset_trajectory: data/imitation/forest/v5_clean_trajectory.hdf5
+
+kkanbu:
+  profile: scientist                               # per ADR 0014 (supersedes ADR 0010); canonical snapshot installed via G2
+  learn_flag: false                                # mandatory for autoresearch subagents (R5 mandate, program.md §6)
+
+# No phases (ADR 0012): all streams run in parallel from t=0. `class` is the
+# stream's role, not a schedule.
+streams:
+  - {name: pure_rl,         class: paradigm, specificity: paradigm_fixed}
+  - {name: privileged_rl,   class: paradigm, specificity: paradigm_fixed}
+  - {name: offline_rl,      class: paradigm, specificity: paradigm_fixed}
+  - {name: pil_control,     class: paradigm, specificity: paradigm_fixed}
+  - {name: pil_trajectory,  class: paradigm, specificity: paradigm_fixed}
+  - {name: d06,             class: hybrid,   specificity: combination_or_improvement}
+  - {name: d07,             class: hybrid,   specificity: combination_or_improvement}
+  - {name: d08,             class: new,      specificity: totally_new_idea}
+  - {name: d09,             class: new,      specificity: totally_new_idea}
+  - {name: d10,             class: tuning,   specificity: tuning_within_constraint}
+  - {name: d11,             class: tuning,   specificity: tuning_within_constraint}
+
+immutables:
+  perception: LIDAR  # no depth, no camera
+  locomotion: frozen
+  core_mlp_hidden_sizes: [512, 256, 128]
+  environment: Go1NavigationForestEnvV5
+  room_size_m: 30
+  training_density: 0.04
+  sim_to_real: out_of_scope
+  curriculum: disallowed  # training distribution fixed; optimization schedules permitted
+
+score:
+  densities:    [0.01, 0.02, 0.04, 0.08, 0.12, 0.16]
+  weights:      [1.0,  1.0,  1.0,  1.5,  2.0,  2.5]
+  divisor:      9.0
+  reporting:    "mean ± stratified percentile bootstrap 95% CI"  # per ADR 0003
+
+seed_protocol:
+  # per ADR 0004 — universal 1+2 staging including anchor calibration
+  total_seeds:     3
+  initial_seeds:   [1]
+  follow_up_seeds: [2, 3]
+  cratered_threshold_pct: 10.0     # gate: launch seeds 2+3 unless seed-1 composite < this
+  paradigm_discovery_streams: [d08, d09]  # single-seed final allowed when hypothesis falsified
+
+caps:
+  # per ADRs 0006, 0007
+  slurm_algo_attempts:  5    # SLURM ALGO failures before slot skip
+  review_fail_attempts: 3    # code-reviewer FAILs before slot skip (separate counter)
+  consecutive_skips_for_stream_abandonment: 3  # 3 skipped batches in same stream → stream dead
+
+budgets:
+  # per program.md §5 (Item 2): each analysis script authored on demand by the
+  # mechanism-analyzer / initial-analyzer must finish within this wall-clock.
+  # R4-inherited HARD CAP, ENFORCED by running scripts under
+  # `timeout --kill-after=30s $((analysis_tool_runtime_max_min*60)) python ...`
+  # (see those two subagent prompts). Exceed it -> subsample or use cached eval outputs.
+  analysis_tool_runtime_max_min: 20
+
+crons:
+  # per program.md §6 + §8 G4 (formerly P7) — launched as setup before stream launch, run until R5 completes
+  orchestrator_nudge_min: 10   # Cron #1: nudge orchestrator ("where is each stream in the flow?")
+  maintainer_min:         20   # Cron #2: run the maintainer subagent
+
+sbatch:
+  partition: gpu
+  gres: gpu:nvidia_h200:1
+  # DO NOT use --partition=gpu-h200 or --constraint=h200 (both invalid on this cluster)

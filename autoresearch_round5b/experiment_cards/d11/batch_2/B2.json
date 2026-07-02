@@ -1,0 +1,71 @@
+{
+  "id": "d11-B2",
+  "stream": "d11",
+  "batch": 2,
+  "category": "tuning-within-constraint / RL command-space single-hyperparameter \u2014 LOWER the existing forward-speed cap `max_velocity` vx on the confirmed champion recipe.",
+  "created_utc": "2026-07-01T13:15:03Z",
+  "worktree_path": "<repo-root>/autoresearch_round5b/worktrees/d11/B2-E1",
+  "source_iteration": "<repo-root>/autoresearch_round5b/brainstormer/d11/batch_2/iteration_1.md",
+  "reopened_from": null,
+  "1_id_category": "d11-B2 \u2014 Lower champion privileged_rl-B2's `max_velocity` vx 1.5\u21921.2 (single knob) to enlarge reaction margin and cut the collision-geometry OOD residual; bar = champion CI-lower 87.22",
+  "2_motivation": "The current champion **privileged_rl-B2** (3-seed composite **88.80**, CI **[87.22, 89.72]**) has **0% timeouts in all 18 cells** but a **collision-GEOMETRY-dominated** OOD residual (\u03b40.16: 22.67% collision, success 77.33%; \u03b40.12: 13.33% collision). Its win came from doubling `goal_progress` (50\u2192100) to densify the progress gradient. RAISING `collision` (the menu's other primary lever) would re-weight toward caution and ANTAGONIZE that mechanism, risking re-opening the mid-band timeout the champion just eliminated. LOWERING the vx cap is ORTHOGONAL to the reward ratio (leaves goal_progress\u00d72 and collision=\u221210 untouched) and attacks the collision geometry directly \u2014 larger reaction margin / shorter stopping distance in clutter \u2014 at a throughput cost the success-rate composite largely does not charge for (given the 0%-timeout slack against the ~60 s episode budget). Continues d11-B1's explicitly pre-scoped part-7 direction for an RL champion.",
+  "3_description": "Fork the **privileged_rl-B2 champion build** verbatim (B1 enriched/asymmetric actor-critic +16D critic-only clearance descriptor; actor LIDAR-only 75D; restore=None from-scratch; rl_config {entropy_cost=0.0112, lr=5e-4, discounting=0.9951, gae_lambda=0.9542, batch_size=6400, unroll=25, num_envs=256, num_timesteps=5e8}; action_history_len=3; core MLP (512,256,128); **KEEP `goal_progress=100` and `collision=\u221210`**). In `configs/Go1NavigationForestEnvV5/privileged_rl/training_config.py` `command_config.max_velocity`, make EXACTLY ONE change: **`[1.5, 0.8, 1.2] \u2192 [1.2, 0.8, 1.2]`** (vx 1.5\u21921.2, a 20% cap cut; vy 0.8 and vyaw 1.2 UNCHANGED). Value held constant across all training steps (NOT a schedule). Eval config byte-identical to B2 (per-stream privileged_rl V5 eval config, six-density sweep, XLA determinism flags, L40S tier \u2014 the champion's measurement tier, fair comparison). Infra: **venv_rl** (brax 0.13.0 / jax 0.8.1, NOT the shared venv), absolute locomotion-checkpoint path, highest-numbered-checkpoint select (brax PPO writes numbered step dirs). 1+2 seed staging (seed 1 first; gate to seeds 2,3 unless seed-1 composite < 10%).",
+  "4_expected_result": "composite (per-density success rate, weighted) rises from 88.80 toward **~90** (\u0394 \u2248 **+1 to +2 pp**), concentrated in the up-weighted OOD cells \u2014 \u03b40.16 collision 22.67% \u2192 ~15\u201318% (success 77.33% \u2192 ~82\u201385%, weight 2.5) with a smaller \u03b40.12 gain (weight 2.0) \u2014 while in-distribution \u03b40.01\u20130.04 stay ~flat (~99%; slower cruise does not reduce success there) and timeout stays 0% (comfortable margin vs the 3000-step / ~60 s budget for the longest ~20\u201325 m goals). Net move attributable to the single vx-cap cut.",
+  "expected_falsification": "Hypothesis H (lowering the champion's forward-speed cap vx 1.5\u21921.2 enlarges the reaction margin and converts OOD collision residual into success) is FALSIFIED if the 3-seed composite mean does NOT clear the champion CI-lower **87.22** (no real gain over privileged_rl-B2), OR if the over-caution signature appears \u2014 in-distribution \u03b40.04/\u03b40.08 success drops AND timeout rate rises above 0% (the speed cut pushed the policy past the interior optimum into completion-failure).",
+  "anchor_reference": "privileged_rl-B2",
+  "5_actual_result": "**Composite score**: **86.83 (single-seed, seed_1)** [composite_truthful, weighted denom=9.0, all 6 densities present, no imputation]. Seeds 2+3 NOT launched (see recommendation). Recomputed independently with tools/compute_composite_score.py = 86.83 (matches the eval pipeline's composite.json).\n\n**Density sweep (seed_1, 100 episodes/density)**:\n| delta | Success | Collision | Timeout | Fall | Avg-steps |\n|---|---|---|---|---|---|\n| 0.01 | 99.0% | 1.0% | 0.0% | 0.0% | n/r |\n| 0.02 | 99.0% | 1.0% | 0.0% | 0.0% | n/r |\n| 0.04 | 97.0% | 3.0% | 0.0% | 0.0% | n/r |\n| 0.08 | 93.0% | 7.0% | 0.0% | 0.0% | n/r |\n| 0.12 | 86.0% | 13.0% | 0.0% | 1.0% | n/r |\n| 0.16 | 70.0% | 29.0% | 1.0% | 0.0% | n/r |\n\n**Per-seed composite**: seed_1: 86.83 (seeds 2,3 not run).\n\n**Training**: converged normally, no anomalies. Reward climbed to ~274 (NEW BEST at step 380.16M), final-step reward 256.6 +/- 72.5; 24 numbered checkpoints written (21.12M .. 506.88M step). No NaN/OOM/spikes. Train duration ~1h49m (JIT ~2m11s + train 1h46m59s) on H200. Eval used the HIGHEST-numbered checkpoint 000506880000 (per champion convention; NOT the best-reward 000380160000) -- byte-identical selection rule to the champion, so fair.\n\n**\u0394 vs tuned candidate (anchor_reference = privileged_rl-B2, 3-seed composite 88.80, CI [87.22, 89.72])**: **-1.97 pp** (single-seed vs 3-seed mean). Per-density \u0394 (seed1 - prv_rl-B2 3-seed mean success): 0.01 +0.0 | 0.02 -0.33 | 0.04 -1.67 | 0.08 +2.67 | 0.12 -0.67 | **0.16 -7.33** (the up-weighted OOD cell the tuning targeted went the WRONG way). \u03b40.16 collision 29.0% vs champion 22.67% = **+6.33 pp MORE collisions** (predicted 22.67->15-18%). vs current global champion d07-B3 (90.96): -4.13 pp.\n\n**vs expected (part 4)**: FELL SHORT / REFUTED direction. Part 4 predicted composite 88.80 -> ~90 (+1..+2pp) driven by \u03b40.16 success 77.33->82-85% and collision 22.67->15-18%. Actual: composite 86.83 (-1.97 vs base), \u03b40.16 success 70% (-7.33) and collision 29% (+6.33). The lowered forward-speed cap did NOT convert OOD collision residual into success; \u03b40.16 collisions increased.\n\n**vs falsification clause**: TRIGGERED (clause a). Seed_1 composite 86.83 is already BELOW the bar (champion CI-lower 87.22) by -0.39 pp, and the mechanism cell \u03b40.16 regressed -7.33pp with +6.33pp more collisions, so a 3-seed mean cannot plausibly clear 87.22. The distinct over-caution signature (clause b: \u03b40.04 AND \u03b40.08 success drop + timeout>0%) is NOT cleanly present -- \u03b40.08 success ROSE (+2.67), and the high-density failure is MORE collisions (not completion failure). Failure mode is the OPPOSITE of over-caution.\n\n**Notable observations**:\n- Dominant high-density failure = COLLISION (\u03b40.16 29%, \u03b40.12 13%); timeouts near-zero (\u03b40.16 1%, all others 0%) -- the champion's 0%-timeout property is preserved.\n- **TRAIN/EVAL max_velocity MISMATCH (first-order, flagged for mechanism-analyzer)**: the single knob was changed ONLY in training_config.py (vx cap 1.5->1.2), but the eval config (kept byte-identical to champion) still has max_velocity=[1.5,0.8,1.2]. evaluator.py:459 scales the policy's normalized [-1,1] action by the EVAL max_velocity, and commands.npy confirms vx saturates at \u00b11.5 (max 1.500, min -1.485) at \u03b40.01/0.08/0.16 -- NOT \u00b11.2. So the policy was optimized under a 1.2 vx ceiling but EVALUATED at a 1.5 ceiling (~25% faster than trained). This confounds the hypothesis test (H is about running slower for reaction margin; eval re-scaled it back up to 1.5). Whether this is the intended fair-comparison protocol (eval harness held fixed) or an unintended confound is for the mechanism-analyzer/advisor to adjudicate.\n\n**Tools run**: compute_composite_score.py (SUCCESS -> 86.83, matches pipeline composite.json); custom commands.npy vx-distribution probe (SUCCESS -> vx saturates \u00b11.5, revealing the train/eval cap mismatch). Applicable-but-deferred to mechanism-analyzer (eval artifacts present: trajectories.npy, commands.npy, goal/obstacle_positions.npy, episode_data/*.npz): navigation_visualizer.py, conflict_zone_yaw_resolution_analysis.py, analyze_maf_commands.py.\n\n**Raw output paths**: training: <outputs-root-5b>/d11/B2/training/seed_1/privileged_rl/75D/Go1NavigationForestEnvV5_20260701_075228/training/checkpoints/000506880000 ; eval: <outputs-root-5b>/d11/B2/eval/seed_1/ .",
+  "6_analysis": null,
+  "7_gap_and_future": null,
+  "status": "running",
+  "reanalysis_progress": null,
+  "job_ids": {
+    "seed_1": {
+      "train": "64704121",
+      "eval": "64704124",
+      "eval_rerun": "64727672"
+    }
+  },
+  "logs": {},
+  "scripts_path": {
+    "data_gen": null,
+    "train": "<repo-root>/autoresearch_round5b/worktrees/d11/B2-E1/scripts/01_train.sh",
+    "eval": "<repo-root>/autoresearch_round5b/worktrees/d11/B2-E1/scripts/02_eval.sh",
+    "submit": "<repo-root>/autoresearch_round5b/worktrees/d11/B2-E1/scripts/submit.sh",
+    "submit_seeds_2_3": "<repo-root>/autoresearch_round5b/worktrees/d11/B2-E1/scripts/submit_seeds_2_3.sh"
+  },
+  "output_paths": {
+    "training": "<outputs-root-5b>/d11/B2/training",
+    "eval": "<outputs-root-5b>/d11/B2/eval",
+    "logs": "<outputs-root-5b>/d11/B2/logs"
+  },
+  "build_commit": "f277eabb8de5a14c0bad8bcbb9bf04d84b41a73f",
+  "build_notes": [
+    "Ported champion privileged_rl-B2 commit 47940dd54 VERBATIM into the d11 worktree (base lite_round5 d4946bb5f carried the VANILLA privileged_rl config, NOT the champion): copied enriched-critic env go1_navigation_forest_env_v5.py (+16D critic-only clearance descriptor) + privileged_rl training_config.py + evaluation_config.py.",
+    "Applied the SINGLE d11-B2 mutation: command_config.max_velocity [1.5,0.8,1.2] -> [1.2,0.8,1.2] (vx cap 20% cut; vy 0.8, vyaw 1.2 UNCHANGED; constant, NOT a schedule). Verified the sole diff vs champion training_config is that one line.",
+    "All hyperparameters (goal_progress=100, collision=-10, lr=5e-4, entropy=0.0112, gamma=0.9951, lambda=0.9542, batch 6400, num_envs 256, unroll 25, num_timesteps 5e8, asymmetric actor-critic, restore=None) inherited from the champion \u2014 none invented. No std_eps restore_compat shim needed (champion trains from scratch; full src diff vs base was only these 3 files).",
+    "Infra: venv_rl (brax 0.13.0 / jax 0.8.1); eval pinned nvidia_l40s (anchor-matched) + determinism flags + --time=10h (>=8h); train nvidia_h200 --time=24h (matches champion train tier); absolute main-tree loco checkpoint via EXP_LOCO_CKPT; highest-numbered-checkpoint select; 1+2 seed staging.",
+    "Smoke tests (venv_rl, login node): config load confirms max_velocity=[1.2,0.8,1.2] + champion hparams; env module imports and _compute_critic_clearance_descriptor present. Both PASS.",
+    "No TBD markers."
+  ],
+  "review_notes": [
+    {
+      "utc": "2026-07-01T13:26:38Z",
+      "verdict": "PASS",
+      "model": "opus",
+      "summary": "Gold-standard champion fork: git diff 47940dd54..HEAD in src/ is exactly one line (max_velocity vx 1.5->1.2); eval config + env byte-identical to champion; all hparams/immutables/RL infra (venv_rl, absolute loco, L40S anchor-matched eval >=8h, h200 train) correct.",
+      "handoff": "<repo-root>/autoresearch_round5b/worktrees/d11/B2-E1/notes/handoff_code_reviewer.md"
+    }
+  ],
+  "debug_notes": [
+    {
+      "utc": "2026-07-02T09:30:21Z",
+      "attempt": 1,
+      "class": "INFRA",
+      "tried": "Build error of omission (advisor-confirmed): the d11-B2 single lever max_velocity vx 1.5->1.2 was applied only in training_config.py; the per-stream evaluation_config.py stayed byte-identical to the champion (vx 1.5). Fixed by setting evaluation_config.py command_config.max_velocity [1.5,0.8,1.2]->[1.2,0.8,1.2] (vx only; vy 0.8, vyaw 1.2 unchanged), byte-matching training_config. Archived the confounded eval/seed_1 to eval/seed_1_INVALID_vx_mismatch_job64704124 and re-eval the EXISTING seed-1 checkpoint 000506880000 into a fresh canonical eval/seed_1 (NO retrain).",
+      "failed_because": "evaluator.py (~line 459) scales the policy normalized action by the EVAL config max_velocity, so the policy TRAINED under a 1.2 vx ceiling was EVALUATED at 1.5 (~25% faster than trained) -- a different controller than was trained; commands.npy confirmed vx saturated at +/-1.5 not +/-1.2. This confounded the hypothesis test, so the composite 86.83 is invalid per advisor ruling. NOT a code crash; the job succeeded under the wrong (unmatched) action-space ceiling.",
+      "next_suggestion": "max_velocity is recipe/command-space defining, NOT a scoring-harness field, so matching it changes NO scoring immutable (six densities, composite weights, divisor 9.0, episode budget 3000, determinism flags, L40S tier all unchanged) -- consistent with program.md 5/12.7 eval-immutability. If the corrected re-eval (job 64727672) still fails to clear the falsification bar 87.22, that is now a CLEAN test of H; hand to initial-analyzer for the terminal falsification/seeds-2+3 decision. Do NOT retrain and do NOT revert the eval config to 1.5."
+    }
+  ],
+  "advisor_consults": [],
+  "reopen_candidate": false
+}

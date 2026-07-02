@@ -1,0 +1,30 @@
+# Brainstormer Report — Stream `pure_rl`, Batch 3
+
+**Stream**: pure_rl
+**Batch**: 3
+**Total iterations**: 1
+**Slot filled**: yes
+**Reopen candidates resolved**: n/a (none in this stream)
+
+## Slot
+- **Category**: anticipatory / time-to-collision (TTC) speed-scaled braking reward — pure_rl reward-shaping (websearch lever (a); direct successor to the B2 negative control).
+- **Motivation**: pure_rl-B2 (the negative control) pinned the delta0.16 ceiling to a FIXED ~1.1m REACTIVE HORIZON — its velocity-dependent `proximity_speed=-2.0` brake reuses the `d_safe`-gated `_cost_boundary` (`go1_navigation_forest_env_v5.py:314-334`), so the trigger is density- and speed-invariant; the brake fires at impact in only ~53% of delta0.16 collisions. The binding constraint at the densest cell is the effective reaction horizon, not the braking primitive. Re-gate the SAME braking primitive on time-to-collision so onset clearance SCALES with closing speed and extends beyond the fixed gate — testing the one question B2 opened: does earlier anticipation convert the late-trigger delta0.16 collisions a fixed distance gate cannot? This is the minimal, hypothesis-isolating test of the round thesis from inside pure_rl (the "density-adaptive RL behavior" arm).
+- **Concrete config**: brax PPO, B0 recipe verbatim (entropy_cost 0.000172, lr 0.000846, discounting 0.9908, gae_lambda 0.9359, batch_size 10240, unroll_length 20, num_timesteps 5e8); warm-start from B0 restore checkpoint `data/navigation/pure_rl/75D/Go1NavigationForestEnvV5_20260409_014959/training/checkpoints/000402739200` (same as B1/B2); V5 75D obs (k=3 / action_history_len=3); core MLP (512,256,128); symmetric critic; train delta=0.04. Reward = B0 reward dict + ONE modified term: replace B2's distance-gated velocity-dependent brake with a TTC-gated one in `go1_navigation_forest_env_v5._get_reward`: `r_brake = -2.0 * clip((t_horizon - TTC)/t_horizon, 0, 1) * v_fwd`, where `TTC = (min_dist - d_coll) / max(closing_speed, eps)`, `d_coll = obstacle_radius + robot_radius (~0.6m)`, `closing_speed = max(dot(v_robot_planar, unit_to_nearest_obstacle), eps)`, `t_horizon = 1.2 s`. Magnitude (-2.0) and primitive form held identical to B2 — ONLY the trigger changes (distance gate -> TTC gate + soft ramp), isolating the horizon variable. All other reward weights at pure_rl defaults (collision -10, fall -50, goal_reached 250, goal_progress 50, goal_distance -0.01, boundary -0.5, velocity_smoothness -1). The TTC term is a TRAINING reward only (absent at eval; eval pipeline unchanged). Seed protocol: 1+2 staging (seed 1 first; launch seeds 2,3 unless seed-1 composite craters per project.yaml). **Build/run note: pure_rl is a brax-PPO stream -> builder must use venv_rl (brax 0.13.0 + jax 0.8.1), not the default venv.**
+- **Expected outcome**: the speed-scaled gate lifts the collision-cohort brake-onset clearance above delta0.16 obstacle spacing, converting late-trigger collisions to successes. Predict delta0.16 -> ~78-82% (from B2 65% / anchor 73%), delta0.12 holds ~78-80% (B2's +11pp gain), ID (delta<=0.04) within 2pp of anchor, timeout <3% at every density (the speed-multiplied term is self-limiting — vanishes at low speed, so it cannot reward freezing). 3-seed composite ~86-88 (anchor 83.0 + 3 to +5), with the up-weighted delta>=0.08 tail (6.0/9.0 of the composite weight) carrying the gain.
+- **Expected falsification**: Hypothesis H (the binding delta0.16 constraint is the fixed reactive horizon, and a speed-scaled TTC gate that pushes brake-onset clearance above obstacle spacing converts the late-trigger collisions) is FALSIFIED if the 3-seed mean composite does not exceed anchor 83.0 by >=3 pts (i.e. <86.0), OR delta0.16 success does not rise >=5pp above B2's 65% (stays <70%, failing to clear anchor 73), OR the gain again rotates to a lower cell with delta0.16 flat/falling (the B1/B2 reverse-trade reappears), OR timeout at any density rises >5pp (over-caution/freezing) — in which case the binding limit is locomotion deceleration / lateral-escape geometry, not the reaction horizon.
+- **Immutables self-check**: pass — all 8 sec 5 immutables respected (positive evidence per item): (1) LIDAR-only — actor obs is the unchanged 75D LIDAR+goal+history; TTC is reward-side from the same ground-truth geometry `_cost_boundary` already uses, not a policy input. (2) Locomotion frozen — no controller change, no gradients into it. (3) Env fundamentals fixed — only a reward-term trigger changes (reward is an explicitly free knob). (4) Eval pipeline fixed — six-density sweep + fixed weights unchanged; TTC term is training-only, no inference-time filter. (5) Training-data scale fixed — on-policy PPO, 5e8 steps as B0/B1/B2, no 10x. (6) Core MLP (512,256,128) immutable — zero architecture change, network identical to B0. (7) Env = Go1NavigationForestEnvV5 — term lives in the V5 reward. (8) No curriculum — fixed delta=0.04 throughout; t_horizon, scale, all reward weights, room, goal distribution constant across training steps; no schedule on any training-distribution quantity. No self-revision needed (all 8 clear on the first pass).
+- **Anchor reference**: null (paradigm stream — measured vs own-stream anchor pure_rl-B0 = 83.0, per ADR 0009).
+- **Source iteration**: [iteration_1.md](iteration_1.md)
+
+## Reopen candidates (this stream, prior batches)
+| Candidate | Verdict (retry / drop) | Eased conditions if retry | Source iteration |
+|---|---|---|---|
+| (none — B1 and B2 both `reopen_candidate=false`) | n/a | n/a | n/a |
+
+## Skipped slot (if applicable)
+n/a — slot filled.
+
+## Summary table
+| Slot | Category | Proposal one-liner | Status (filled/skipped) |
+|---|---|---|---|
+| 1 | anticipatory / TTC speed-scaled braking reward (lever a) | Re-gate B2's velocity-dependent brake from a fixed distance gate (`min_dist < d_safe ~1.1m`) to a TTC gate (`TTC = clearance/closing_speed < 1.2s`) so onset clearance scales with speed, testing whether earlier anticipation cracks the delta0.16 ceiling B2's fixed horizon could not. | filled |

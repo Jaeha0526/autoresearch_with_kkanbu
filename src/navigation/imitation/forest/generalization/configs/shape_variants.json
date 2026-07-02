@@ -1,0 +1,68 @@
+{
+  "name": "Obstacle Shape Generalization",
+  "description": "Test student policy performance across different obstacle shapes (circle, rectangle, ellipse, mixed)",
+  "base_config": "default",
+  "variations": [
+    {
+      "name": "Circle",
+      "label": "Circle (Baseline - Training)",
+      "obstacle_config": {
+        "shape": "circle",
+        "radius": 0.3
+      }
+    },
+    {
+      "name": "Rectangle",
+      "label": "Rectangle (0.6m × 0.3m)",
+      "obstacle_config": {
+        "shape": "rectangle",
+        "rect_width": 0.6,
+        "rect_length": 0.3
+      }
+    },
+    {
+      "name": "Rectangle Rotated",
+      "label": "Rectangle (0.3m × 0.6m)",
+      "obstacle_config": {
+        "shape": "rectangle",
+        "rect_width": 0.3,
+        "rect_length": 0.6
+      }
+    },
+    {
+      "name": "Ellipse Horizontal",
+      "label": "Ellipse (0.45m × 0.25m)",
+      "obstacle_config": {
+        "shape": "ellipse",
+        "ellipse_a": 0.45,
+        "ellipse_b": 0.25
+      }
+    },
+    {
+      "name": "Ellipse Vertical",
+      "label": "Ellipse (0.25m × 0.45m)",
+      "obstacle_config": {
+        "shape": "ellipse",
+        "ellipse_a": 0.25,
+        "ellipse_b": 0.45
+      }
+    },
+    {
+      "name": "Mixed Shapes",
+      "label": "Mixed (33% circle, 33% rect, 34% ellipse)",
+      "obstacle_config": {
+        "shape": "mixed",
+        "radius": 0.3,
+        "rect_width": 0.6,
+        "rect_length": 0.3,
+        "ellipse_a": 0.45,
+        "ellipse_b": 0.25,
+        "mixed_ratios": {
+          "circle": 0.33,
+          "rectangle": 0.33,
+          "ellipse": 0.34
+        }
+      }
+    }
+  ]
+}

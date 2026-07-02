@@ -1,0 +1,29 @@
+# PIL Control MLP MAF0+ActionHist3 (no attention)
+# Companion to pil_control_attention_maf0_actionhist3 to enable apples-to-apples
+# comparison against round4 pil_trajectory_maf0_actionhist3 (also MLP, no attention).
+# Hyperparameters mirrored exactly from pil_control_attention_maf0_actionhist3/train_config.yaml.
+
+dataset: experiment_for_paper/round5/data/astar_demos_30x30_v3_maf0_actionhist3.hdf5
+save_dir: experiment_for_paper/round5/pil_control_maf0_actionhist3/training
+
+# Architecture
+attention: false
+action_history_k: 3
+hidden_sizes: "512,256,128"
+
+# Training hyperparameters — IDENTICAL to attention run
+num_steps: 600000
+batch_size: 512
+learning_rate: 0.001
+lr_schedule: cosine
+warmup_steps: 3000
+min_lr_ratio: 0.01
+
+# Validation & early stopping
+validation_split: 0.1
+patience: 50
+min_improvement: 0.001
+eval_frequency: 500
+checkpoint_frequency: 5000
+
+seed: 42

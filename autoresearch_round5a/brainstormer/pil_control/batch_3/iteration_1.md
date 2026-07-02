@@ -1,0 +1,22 @@
+# Iteration 1 — Stream `pil_control`, Batch 3
+
+## Prompt to kkanbu
+(Full summary_so_far verbatim + the §5 immutables block verbatim + the tailored pil_control design ask. Reproduced in condensed form below; full text = summary_so_far.md + the ask.)
+
+Designing the SINGLE slot for pil_control-B3: swap the deterministic/MSE velocity head for a MULTIMODAL head, single-axis mutation off the B0 recipe (same v5_clean demos, vy FROZEN=0, core MLP [512,256,128] immutable, all hyperparameters at B0), to attack the δ0.16 timeout minority (mode-averaging). Resolve: (A) CATEGORICAL (per-dim discretized, K bins, cross-entropy) vs few-component GAUSSIAN MDN — pick one, justify; if categorical give K + deploy rule; (B) which action dims get the head (vyaw bimodal ±0.75; vx roughly unimodal; vy frozen); (C) the CONTROL arm (B0 anchor 78.72 vs freshly-trained deterministic head at matched protocol); (D) confirm §5 single-axis legality (core immutable, output head is experimental variable, loss change permitted for a paradigm stream). Return schema: category / motivation / concrete config / expected outcome / expected_falsification.
+
+The §5 immutables block (LIDAR-only; loco frozen; env fundamentals fixed; eval pipeline fixed; ~10k demo scale; core MLP [512,256,128] immutable, aux modules free; env=Go1NavigationForestEnvV5; no curriculum) was included verbatim.
+
+## kkanbu response (session 1f958ff1-dfc6-45af-9af1-9b4c284a3809, learn=False, confidence 0.638 / llm_confidence 0.70, flagged=false)
+
+> category: multimodal-BC-head-swap (categorical/discretized output)
+>
+> motivation: The B2 superposition work already told me exactly what the timeout minority IS — a mode-averaging pathology. The demos are bimodal at ±0.75 on vyaw (turn-left-OR-right to escape), and an MSE head has no choice but to regress the conditional mean toward ~0, so it dithers in open 1.71m clearance and runs the clock out (|vyaw| 0.72 demonstrated vs 0.20 emitted, 22/29 net-stationary). This isn't a coverage problem — B1 killed that — it's a representational one baked into the head. I care about understanding WHY something works, and here I actually understand the mechanism, so the head is the exact lever. I want the cleanest possible single-axis cut so the attribution stays honest.
+>
+> concrete config: (A) CATEGORICAL, not MDN. The MDN buys me two failure modes I don't want polluting a clean attribution: a #components-a-priori knob and mode-collapse — both of which would make a null result un-interpretable (did the head fail, or did I pick components wrong?). The discretized head has NO component-count knob and NO mode-collapse mode, curse-of-dim doesn't bite because the effective action is 2D (vy frozen). K=21 bins per dim over the empirical velocity ranges, cross-entropy loss. Deploy rule: ARGMAX, not expected-bin — expected-bin re-introduces the very averaging I'm trying to kill (it would average the two argmax peaks back toward 0). I accept quantization jitter as the watched cost; that's the honest tradeoff. (B) BOTH vx and vyaw get the categorical head — it's one head form over the 2D action, and forcing vx unimodal by hand would be an untested second assumption; the categorical form represents unimodal vx fine, so keep the mutation uniform and clean. vy stays FROZEN=0. Immutable/frozen: core MLP [512,256,128], v5_clean demos, action_history_len=0 (66D obs), lr 1e-3 cosine, batch 1024, warmup 1000, Go1NavigationForestEnvV5, six-density eval. Differs from B0: ONLY the output layer (3D linear -> 2 x 21-bin logits, vy pinned) and the loss (MSE -> cross-entropy). (C) CONTROL: a FRESHLY-TRAINED deterministic/MSE head at matched protocol (same seed set, same steps, same everything), NOT the 2024 single-seed anchor 78.72. The anchor is a legacy single-seed number and comparing against it would confound the head swap with run-to-run luck and protocol drift. I want breadth of comparable trials to denoise the signal — so both arms run the 1+2 seed staging, and the delta is head-vs-head at matched protocol. The 78.72 anchor stays as a sanity cross-check only. (D) Legal under §5: core MLP is untouched (immutable satisfied); output head is an au[TRUNCATED — continued in iteration 2]
+
+## Status
+- Slot covered: partial (category/motivation/config A-C complete; (D) legality cut off; expected outcome + expected_falsification missing due to token truncation)
+- Skipped this turn: no
+- Reopen candidates resolved: n/a (none)
+- Extra context kkanbu requested: none — response was cut by max_tokens; continuation requested in iteration 2

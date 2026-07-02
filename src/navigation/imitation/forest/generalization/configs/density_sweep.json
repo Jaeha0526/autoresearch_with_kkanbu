@@ -1,0 +1,42 @@
+{
+  "name": "Obstacle Density Generalization",
+  "description": "Test student policy performance across varying obstacle densities",
+  "base_config": "default",
+  "variations": [
+    {
+      "name": "Very Sparse",
+      "label": "0.01 trees/m²",
+      "obstacle_config": {
+        "intensity": 0.01
+      }
+    },
+    {
+      "name": "Sparse",
+      "label": "0.02 trees/m²",
+      "obstacle_config": {
+        "intensity": 0.02
+      }
+    },
+    {
+      "name": "Baseline",
+      "label": "0.04 trees/m² (Training)",
+      "obstacle_config": {
+        "intensity": 0.04
+      }
+    },
+    {
+      "name": "Dense",
+      "label": "0.08 trees/m²",
+      "obstacle_config": {
+        "intensity": 0.08
+      }
+    },
+    {
+      "name": "Very Dense",
+      "label": "0.16 trees/m²",
+      "obstacle_config": {
+        "intensity": 0.16
+      }
+    }
+  ]
+}

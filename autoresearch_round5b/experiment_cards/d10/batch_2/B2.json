@@ -1,0 +1,72 @@
+{
+  "id": "d10-B2",
+  "stream": "d10",
+  "batch": 2,
+  "category": "tuning within constraint \u2014 add a potential-based (PBRS), velocity-coupled clearance/braking reward TERM to the confirmed champion recipe.",
+  "created_utc": "2026-07-01T13:24:25Z",
+  "worktree_path": "<repo-root>/autoresearch_round5b/worktrees/d10/B2-E1",
+  "source_iteration": "<repo-root>/autoresearch_round5b/brainstormer/d10/batch_2/iteration_1.md",
+  "reopened_from": null,
+  "1_id_category": "d10-B2 \u2014 Add a PBRS, velocity-coupled clearance/braking reward term (gated to d_safe band, scale 2.0, entropy kept at 0.0112) to the champion privileged_rl-B2 recipe to install a decelerate-near-contact primitive and cut \u03b40.16 collisions",
+  "2_motivation": "The champion `privileged_rl-B2` (goal_progress\u00d72, 3-seed composite 88.80, CI [87.22, 89.72]) has a \u03b40.16 residual that is **collision-dominated with 0% timeouts**. d10-B1 *proved* the underlying mechanism \u2014 a density-blind, **brakeless** commit law (pre-event decel ratio >1 in every seed; robot hits obstacles at full ~1.5 m/s) \u2014 and *proved* that exploration-only levers (entropy, obs-noise) are variance-bound at \u03b40.16 (they redistribute variance, never install deceleration). The only \u00a712.7-legal lever that directly attacks the proven mechanism, and is disjoint from d11 (coefficient/speed-cap) and privileged_rl-B2 (goal_progress), is a NEW velocity-coupled clearance/braking term.",
+  "3_description": "Verbatim champion `privileged_rl-B2` recipe \u2014 asymmetric actor-critic (LIDAR-only 75D actor, +16D privileged-clearance critic), `goal_progress=100`, `collision=-10`, `boundary=-0.5`, `entropy_cost=0.0112` (**KEPT**, explicit decision), `max_velocity=[1.5,0.8,1.2]`, restore=None, `num_timesteps=5e8`, core MLP (512,256,128) \u2014 PLUS **one** new reward component `clearance_braking` = `discounting\u00b7\u03a6(c\u2032) \u2212 \u03a6(c)` (PBRS, Ng 1999), where `\u03a6(c)` (c = signed min-surface clearance) is normalized to `[\u22121,0]`, exponential near-contact (`\u03c4=0.25`), and **gated to `c < b = boundary_safety_margin = 0.5 m`** (zero in free space). `reward_config.scales.clearance_braking = 2.0` (modest: ~0.3/step near contact at full speed \u2014 comparable to `boundary`, far below `goal_progress`/`collision`). Implemented by mirroring the env's existing potential-based `goal_progress` idiom (store `previous_min_clearance` in `info`, reuse `global_min_clearance` geometry \u2192 NO data regen). Env edit confined to the d10 worktree (isolation \u2192 no cross-stream contamination). venv_rl (brax 0.13.0 + jax 0.8.1); eval pins L40S + absolute loco checkpoint + det flags. 1+2 seed staging (\u00a74.4). Builder smoke-test: log per-step `clearance_braking` magnitude, confirm O(0.1\u20130.4) near contact (guards the task-collapse mode). Mechanism verification post-eval: `tools/braking_primitive_approach_probe.py` \u2014 brake ratio and pre-event decel ratio must drop **below 1** (tool docstring lines 15-23; note the websearch summary inverted this).",
+  "4_expected_result": "Braking primitive installed \u2192 \u03b40.16 collision losses and cross-seed variance drop; \u03b40.16 success rises 77.33% \u2192 **~82\u201386%**, \u03b4\u22640.04 holds \u226595%, timeouts stay ~0. 3-seed weighted composite rises 88.80 \u2192 **~90\u201392**, with **CI-lower clearing the champion CI-lower 87.22**.",
+  "expected_falsification": "The hypothesis that a potential-based velocity-coupled clearance/braking reward term installs a decelerate-near-contact primitive that improves the champion's \u03b40.16 OOD survival is FALSIFIED if, across \u22653 det-flag seeds, the weighted composite does not exceed the champion CI-lower (87.22), OR the braking probe shows pre-event decel ratio \u22651 at \u03b40.16 (no deceleration installed), OR the \u03b40.16 timeout rate rises materially above ~0 (over-caution regression trading collisions for timeouts).",
+  "anchor_reference": "privileged_rl-B2",
+  "5_actual_result": "**SEED-1 ONLY** (seeds 2+3 not yet launched; single-seed composite, no CI).\n\n**Composite score**: **91.33** (single-seed; weighted denom 9.0, all 6 densities present, no imputation; matches tools/compute_composite_score.py conventions, weights 1/1/1/1.5/2/2.5). CHAMPION-BEATING on seed-1: above current overall champion d07-B3 (90.96, CI-lower 89.41), above the anchor_reference privileged_rl-B2 3-seed mean 88.80, and +4.11 above the champion CI-lower 87.22. Per-seed vs champion: d10-B2 seed_1 91.33 vs privileged_rl-B2 seed_1 87.22 (+4.11).\n\n**Density sweep** (seed_1, 100 episodes/density):\n| \u03b4 | Success | Collision | Timeout | Fall | Avg steps (success) | vs priv_rl-B2 3-seed mean |\n|---|---|---|---|---|---|---|\n| 0.01 | 100.0% | 0.0% | 0.0% | 0% | 640 | +1.0 (99.00) |\n| 0.02 | 99.0% | 1.0% | 0.0% | 0% | 624 | -0.3 (99.33) |\n| 0.04 | 99.0% | 1.0% | 0.0% | 0% | 651 | +0.3 (98.67) |\n| 0.08 | 94.0% | 4.0% | 2.0% | 0% | 641 | +3.7 (90.33) |\n| 0.12 | 89.0% | 9.0% | 2.0% | 0% | 661 | +2.3 (86.67) |\n| 0.16 | 82.0% | 15.0% | 3.0% | 0% | 576 | +4.7 (77.33) |\n\n**Per-seed composite**: seed_1: 91.33 (seeds 2+3 pending).\n\n**Collision\u2192timeout pattern**: collisions dropped at EVERY high-density cell vs the champion (\u03b40.08 4.0% vs 9.67%, \u22125.7; \u03b40.12 9.0% vs 13.33%, \u22124.3; \u03b40.16 15.0% vs 22.67%, \u22127.7), but small timeouts APPEARED where the champion had 0.0% at every density (\u03b40.08 +2.0, \u03b40.12 +2.0, \u03b40.16 +3.0). Net success rose at all high-density cells.\n\n**Training**: converged cleanly (privileged_rl PPO, num_timesteps 5e8, full run \u2014 brax has no early stopping). Final reward 263.63 \u00b1 64.7 @ step 506.88M; best 266.56 @ step 190.08M; reward plateaued ~255-266 from ~190M on. Train wall-clock 1h46m59s (+2m12s JIT) on the pinned H200; matches the ~1.83h champion analog. No NaN, no loss spikes, no GPU OOM in logs. Eval loaded the HIGHEST-numbered checkpoint 000506880000 (brax writes no best/) \u2014 same selection convention as the champion eval (anchor-comparable); the numbered 'best' 190.08M (266.56) was NOT the eval'd checkpoint, a 2.9-reward gap (immaterial, and consistent with the champion's convention).\n\n**vs expected (part 4)**: PARTIAL MATCH on outcomes, FAIL on the pre-registered mechanism (seed-1). Composite rose into the predicted ~90-92 band (91.33) and \u03b40.16 success rose 77.33%\u219282.0% (bottom of the predicted ~82-86% band); \u03b4\u22640.04 held \u226599%. BUT the two braking probes show the decelerate-near-contact primitive did NOT install behaviorally on seed-1 (see below), and \u03b40.16 timeouts rose to 3.0% (part 4 predicted timeouts 'stay ~0').\n\n**vs falsification clause** (OR of 3 conditions; formal verdict needs \u22653 seeds \u2014 this is seed-1): (a) composite-does-not-exceed-87.22 \u2192 NOT triggered (91.33 >> 87.22, hypothesis supported). (b) braking-probe pre-event decel ratio \u22651 at \u03b40.16 \u2192 **TRIGGERED on seed-1**: braking_primitive_approach_probe pre-event decel ratio at \u03b40.16 = 1.050 (collision cohort) / 1.050 (success cohort), BOTH \u22651 (docstring: <1=braking present, \u22651=brakeless); brake ratio 1.097 (>1), proximity\u2194speed corr \u22120.001. velocity_clearance_response corroborates: near-contact speed (clr<0.1m) = 1.352 m/s at \u03b40.16, HIGHER than mid-clearance (1.001 at [0.5,1.0)m) \u2014 no monotonic slow-down toward contact. (c) \u03b40.16 timeout rises materially above ~0 \u2192 3.0% at \u03b40.16 (also 2% at \u03b40.08/0.12) where champion was 0% at every density \u2014 small but non-zero (materiality is a mechanism-analyzer judgment). Net: composite clause supports the hypothesis, braking-mechanism clause is MET (falsifying) on seed-1.\n\n**Notable observations**: (1) The composite win is REAL and champion-beating on seed-1, but the win route on seed-1 is NOT the hypothesized deceleration \u2014 collisions fell without any pre-contact braking signature, so the mechanism-analyzer must locate the alternative route (e.g. PBRS reshaping the path/clearance margin or steering, not speed). (2) This matches the d06-B2 contingent read-through: d06's cruder braking-reward installed braking in only 1/3 seeds (seed-fragile); the PBRS/policy-invariant form here did NOT install a behavioral brake on seed-1 either. (3) A collision\u2192timeout trade is visible at the OUTCOME level (fewer collisions, small new timeouts) despite the decel-ratio probe showing no slowing \u2014 an apparent tension for the mechanism-analyzer to resolve. (4) d10 has NO train/eval confound (reward-only lever; max_velocity unchanged [1.5,0.8,1.2] in both configs), so 91.33 is a clean number.\n\n**Tools run**: compute_composite_score.py (pre-existing eval/seed_1/composite.json, value 91.33, denom 9.0, 6 densities, no imputation \u2014 verified). braking_primitive_approach_probe.py (ran OK; brakeR>1 all densities, pre-event decel ratio \u22651 at \u03b40.16 both cohorts \u2192 brakeless commit law, NO braking installed). velocity_clearance_response.py (ran OK; near-contact speed \u2265 mid-clearance speed at \u03b40.08/0.12/0.16 \u2192 no deceleration-on-approach). log_parser: n/a (parsed train .out directly \u2014 converged, no anomalies). Not run (not applicable this turn): offline_rl / BC / IQL / attention / pointnet / CVAE probes (wrong paradigm); multi-seed dispersion tools (only seed_1 present).\n\n**Raw output paths**: training: <outputs-root-5b>/d10/B2/training/seed_1/privileged_rl/75D/Go1NavigationForestEnvV5_20260701_080048/training/checkpoints/000506880000 (eval'd) ; eval: <outputs-root-5b>/d10/B2/eval/seed_1/ ; probe JSONs: <repo-root>/autoresearch_round5b/worktrees/d10/B2-E1/scratchpad/{braking_probe_seed1.json,velclr_seed1.json}.",
+  "6_analysis": null,
+  "7_gap_and_future": null,
+  "status": "running",
+  "reanalysis_progress": null,
+  "job_ids": {
+    "seed_1": {
+      "train": "64704237",
+      "eval": "64704238"
+    },
+    "seed_2": {
+      "train": "64727760",
+      "eval": "64727761"
+    },
+    "seed_3": {
+      "train": "64727762",
+      "eval": "64727763"
+    }
+  },
+  "logs": {},
+  "scripts_path": {
+    "data_gen": null,
+    "train": "<repo-root>/autoresearch_round5b/worktrees/d10/B2-E1/scripts/01_train.sh",
+    "eval": "<repo-root>/autoresearch_round5b/worktrees/d10/B2-E1/scripts/02_eval.sh",
+    "submit": "<repo-root>/autoresearch_round5b/worktrees/d10/B2-E1/scripts/submit.sh",
+    "submit_seeds_2_3": "<repo-root>/autoresearch_round5b/worktrees/d10/B2-E1/scripts/submit_seeds_2_3.sh"
+  },
+  "output_paths": {
+    "training": "<outputs-root-5b>/d10/B2/training",
+    "eval": "<outputs-root-5b>/d10/B2/eval",
+    "logs": "<outputs-root-5b>/d10/B2/logs"
+  },
+  "build_commit": "f254d2fadc847ec8616012fa674dac90bf0a47d7",
+  "build_notes": [
+    "Ported champion privileged_rl-B2 3-file recipe VERBATIM (env go1_navigation_forest_env_v5.py, privileged_rl training_config.py + evaluation_config.py) by copying byte-identical from worktrees/privileged_rl/B2-E1 @47940dd54; git-hash-object equality verified before edits.",
+    "Champion recipe confirmed intact after edit: goal_progress=100, collision=-10, boundary=-0.5, entropy_cost=0.0112 (KEPT), max_velocity=[1.5,0.8,1.2], restore=None, num_timesteps=5e8, core MLP (512,256,128), +16D critic-only clearance descriptor.",
+    "SINGLE scientific delta: new PBRS reward term clearance_braking in go1_navigation_forest_env_v5.py = gamma*Phi(c_current) - Phi(c_prev). Phi normalized [-1,0], Phi(c)=0 for c>=b (b=boundary_safety_margin=0.5m), Phi(c)=-(exp((b-c)/tau)-1)/(exp(b/tau)-1) for 0<=c<b with tau=0.25, c clamped >=0. c = signed min-surface clearance (same geometry as _cost_boundary/critic descriptor).",
+    "gamma=0.9951 hardcoded as module const CLEARANCE_BRAKING_DISCOUNTING; matches rl_config.discounting in the champion recipe (NOT an invented hyperparameter). tau=0.25 = CLEARANCE_BRAKING_TAU per card part 3.",
+    "Implemented via the existing potential-based waypoint/goal-progress idiom: previous_min_clearance stored in info at V5 reset; refreshed each step by new _update_clearance_tracking (added to BOTH privileged_rl and pure_rl step branches). New helpers _min_surface_clearance, _clearance_potential, _reward_clearance_braking. NO data regen.",
+    "clearance_braking=2.0 added to reward_config.scales in BOTH training_config.py AND evaluation_config.py (eval env.step sums scaled rewards over _get_reward keys, so the scale key must exist or KeyError). default_config() gets clearance_braking=0.0 so other configs are unaffected.",
+    "Smoke test (scratchpad/smoketest_build.py, venv_rl, CPU) PASSED: Phi endpoints Phi(0)=-1.0/Phi(0.5)=0.0/Phi(1.0)=0.0; per-step scaled contribution -0.23 near contact (c=0.05) down to 0.0 in free space (O(0.1-0.4), far below goal_progress ~3/step) -> task-collapse guard satisfied; real-geometry _reward_clearance_braking jit-compiles and =0 at reset.",
+    "SLURM (venv_rl, brax 0.13.0 + jax 0.8.1): train pins nvidia_h200 (20 free at build; champion B2 train analog ~1.83h, --time 08:00:00); eval PINS nvidia_l40s per orchestrator (anchor-comparability; det flags XLA_FLAGS+matmul highest; analog ~5.7h, --time 10:00:00 >= 8h). Highest-numbered numeric checkpoint selection (brax writes no best/). Per-seed output subdirs training/seed_S and eval/seed_S. 1+2 seed staging.",
+    "Improvement bar = champion privileged_rl-B2 CI-lower 87.22. Post-eval mechanism probe tools/braking_primitive_approach_probe.py (brake ratio & pre-event decel ratio must drop BELOW 1)."
+  ],
+  "review_notes": [
+    {
+      "utc": "2026-07-01T13:44:47Z",
+      "verdict": "PASS",
+      "model": "opus",
+      "summary": "Champion privileged_rl-B2 recipe confirmed byte-identical (empty diff vs 47940dd54 except one clearance_braking=2.0 line per config); single delta is a correct policy-invariant PBRS term (gamma*Phi(c')-Phi(c), tau=0.25, gated c<0.5m) reward-only so LIDAR-only actor and all immutables intact; SLURM correct (venv_rl, L40S eval pin, unified eval, weighted composite); smoke test passed.",
+      "handoff": "<repo-root>/autoresearch_round5b/worktrees/d10/B2-E1/notes/handoff_code_reviewer.md"
+    }
+  ],
+  "debug_notes": [],
+  "advisor_consults": [],
+  "reopen_candidate": false
+}

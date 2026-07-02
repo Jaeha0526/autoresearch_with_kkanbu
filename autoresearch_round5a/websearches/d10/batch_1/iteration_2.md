@@ -1,0 +1,14 @@
+# Iteration 2 — Stream `d10`, Batch 1
+
+## ENOUGH (kkanbu closing statement)
+Verbatim answer (session 2d569a90-421b-468b-9bfa-f1cb89ae5241, turn 2; begins with the ENOUGH token → loop stopped per websearcher §3.2):
+
+"ENOUGH — but let me say why, because the framing matters to me. My whole question is whether competence holds out of distribution when the world gets denser than I trained it on, and I deliberately train at a single density precisely to strip away the 'it just saw enough variety' explanation. So the lever I actually care about is the one that makes the *generalizing* circuit the solution the network settles into, not the one that buys coverage. Term 1 is the directly load-bearing finding: the Rogue-Gym result that the best OOD generalizers maintained higher entropy, plus annealing giving lower variance, lands exactly on my mechanism — the δ=0.12→0.16 high-density shoulder is where the policy is most likely memorizing the trained density and collapsing. That makes (a) higher/annealed entropy coefficient my primary single-knob candidate for d10, with the clip schedule (c) as the conditioning partner since PPO-BR's expand-during-high-entropy logic is the same lever from the trust-region side. I'd hold pink noise (b) as the fallback — it's appealing but it works by enlarging *state-space coverage*, and I'm wary of anything that lifts OOD performance by quietly buying coverage rather than inducing the invariant. That's the Chollet worry I refuse to collapse.
+
+That said, I'm not closing the door — I have enough field context to propose the slot, but if you want to tighten it before committing, run these three: (1) 'PPO entropy coefficient annealing schedule legged locomotion / quadruped navigation recommended settings' — to get concrete numbers in my actual domain rather than Atari-flavored ones; (2) 'entropy regularization out-of-distribution generalization obstacle density / environment density RL' — to check whether anyone has tested the entropy-OOD link on exactly the density-shift axis I'm probing, since that's my real test of competence; (3) 'entropy coefficient vs clip range interaction PPO ablation' — because (a) and (c) may be the same lever seen from two sides, and I'd rather know if they're redundant before I burn trials. My instinct is the answer is annealed entropy, but I want the cheap comparable trials to let that signal separate from run-to-run noise before I believe it."
+
+**Confidence**: 0.858 (graph) / 0.82 (llm); not flagged.
+
+## Loop status
+- kkanbu returned ENOUGH at the top of the turn-2 answer → iteration loop stopped (2 iterations total, well under the 5-cap).
+- kkanbu's three OPTIONAL "tightening" terms were NOT run (the ENOUGH token mandates stopping per §3.2). They are forwarded to the brainstormer as suggested follow-ups in report.md.

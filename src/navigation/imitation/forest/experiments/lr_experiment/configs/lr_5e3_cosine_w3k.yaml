@@ -1,0 +1,31 @@
+# LR Experiment: Higher LR with extended warmup
+# Config: lr=5e-3, cosine schedule, 3k warmup
+# Rationale: Push LR higher than 3e-3 with longer warmup for stability
+
+num_steps: 600000
+batch_size: 1024
+learning_rate: 0.005       # 5e-3 (between best 3e-3 and too-high 1e-2)
+
+# LR schedule - cosine annealing with extended warmup
+lr_schedule: "cosine"
+warmup_steps: 3000         # Longer warmup for higher LR
+min_lr_ratio: 0.01         # Decays to 5e-5
+
+# Early stopping
+early_stopping: true
+patience: 20
+min_improvement: 0.001
+
+# Network
+hidden_sizes: "512,256,128"
+horizon: 10
+trajectory_scale: 5.0
+
+# Output
+save_dir: "data/navigation/imitation/training/forest_trajectory/a_star/lr_experiment"
+
+# Training settings
+validation_split: 0.001
+eval_frequency: 2000
+checkpoint_frequency: 20000
+seed: 42

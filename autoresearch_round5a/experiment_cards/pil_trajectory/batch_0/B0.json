@@ -1,0 +1,51 @@
+{
+  "1_id_category": "pil_trajectory-B0 \u2014 pil_trajectory / BC trajectory (V3 obs)",
+  "2_motivation": "Seed the pil_trajectory anchor with the best v3_vs_v5 trajectory recipe \u2014 the V3 (66D) arm.",
+  "3_description": "BC trajectory, `policy_type=\"trajectory\"`, horizon 10, `trajectory_scale=5.0`, core MLP [512,256,128] + LIDAR attention; Go1NavigationForestEnvV5, action_history_len=0 -> 66D obs (== V5 obs[:, :66]; legacy 'V3' label = this slice, NOT a different env). lr 1e-3 CONSTANT schedule, batch 1024, seed 42; early-stopped ~118.5k (best 108.5k); dataset `data/imitation/forest/v3_clean_trajectory_v2.hdf5` (slice via tools/slice_obs_to_v3.py). See `recipe` below. NOTE: anchor is k=0; run batch-1 at k=0 too so the obs-dim change isn't a silent confound on every comparison.",
+  "recipe": {
+    "algorithm": "bc_trajectory",
+    "env": "Go1NavigationForestEnvV5",
+    "action_history_len": 0,
+    "obs_dim": 66,
+    "rl_config": {
+      "learning_rate": 0.001,
+      "batch_size": 1024,
+      "seed": 42,
+      "lr_schedule": "constant",
+      "warmup_steps": 0,
+      "min_lr_ratio": 0.01,
+      "patience": 20,
+      "early_stopping_enabled": true,
+      "lidar_augment": false,
+      "auxiliary_proximity": false
+    },
+    "network": {
+      "architecture_type": "mlp",
+      "hidden_layer_sizes": [
+        512,
+        256,
+        128
+      ],
+      "policy_type": "trajectory",
+      "trajectory_horizon": 10,
+      "output_dimension": 20,
+      "trajectory_scale": 5.0
+    },
+    "dataset_path": "data/imitation/forest/v3_clean_trajectory_v2.hdf5  (== v5_clean_trajectory_v2.hdf5[:, :66]; slice via tools/slice_obs_to_v3.py)",
+    "restore_checkpoint_path": null,
+    "output_checkpoint": "(<user>) data/navigation/training/v3_vs_v5/trajectory_v3/bc_trajectory_training_20260606_154503/checkpoints/best",
+    "provenance": "verified vs exact cited run training_summary.json (<user>/playground_test), 2026-06-25; CONSTANT lr; ~118.5k steps (best 108.5k)"
+  },
+  "4_expected_result": "@0.04 = 83%; 6-density composite ≈ 71.8 (single-seed). Anchor: state/anchors/pil_trajectory.json.",
+  "expected_falsification": "if the 6-density re-eval composite lands < ~60, the @0.04 number overstated generalization.",
+  "5_actual_result": "Composite 71.8 [71.8,71.8] (single_seed=True, provisional=False, densities_present=['0.01', '0.02', '0.04', '0.08', '0.12', '0.16'], obs_dim=66). Per-density: 0.01:97.0 | 0.02:92.0 | 0.04:83.0 | 0.08:66.0 | 0.12:52.0 | 0.16:41.0. Source checkpoint: (cluster) <cluster>/.../v3_vs_v5/trajectory_v3/bc_trajectory_training_20260606_154503/checkpoints/best. Anchor: state/anchors/pil_trajectory.json (reconciled 2026-06-25, 6-density VPN re-eval landed).",
+  "6_analysis": null,
+  "7_gap_and_future": null,
+  "id": "pil_trajectory-B0",
+  "stream": "pil_trajectory",
+  "batch": 0,
+  "status": "complete",
+  "reopen_candidate": false,
+  "source_path": "(cluster) <cluster>/.../v3_vs_v5/trajectory_v3/bc_trajectory_training_20260606_154503/checkpoints/best",
+  "build_commit": "b315082287a78d228c590837920235b39cce30bd"
+}

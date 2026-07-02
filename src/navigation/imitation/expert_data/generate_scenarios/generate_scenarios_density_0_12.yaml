@@ -1,0 +1,31 @@
+# Scenario generation at density 0.12
+num_scenarios: 5000
+num_workers: null
+seed: 42
+
+output: "experiment_for_paper/round4-V3-env/data/scenarios_30x30_v3_d0_12.pkl"
+
+room_xdim: 30.0
+room_ydim: 30.0
+wall_buffer: 1.0
+
+goal:
+  goal_radius: 0.5
+  min_goal_distance: 5.0
+  max_goal_distance: 10.0
+
+obstacles:
+  intensity: 0.12
+  boundary_safety_margin: 0.5
+  max_obstacles: 300
+
+grid_resolution: 0.2
+max_iterations: 50000
+obstacle_radius: 0.3
+robot_radius: 0.3
+min_clearance: 1.0
+enable_smoothing: false
+collision_check_samples: 20
+max_sampling_attempts: 100
+min_start_goal_distance: 5.0
+goal_seed_offset: 1000000

@@ -1,0 +1,1 @@
+Pure RL trained with 5e8 time steps. Best checkpoint was used for evaluation.

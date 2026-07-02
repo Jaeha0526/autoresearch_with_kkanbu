@@ -1,0 +1,31 @@
+# Architecture Experiment: Wider Network
+# Config: 1024,512,256 (fewer layers, more capacity per layer)
+# Parameters: ~660K
+
+num_steps: 600000
+batch_size: 1024
+
+# LR settings - TO BE UPDATED with best LR from LR experiment
+learning_rate: 0.001       # PLACEHOLDER - update after LR experiment
+lr_schedule: "cosine"      # PLACEHOLDER - update after LR experiment
+warmup_steps: 1000         # PLACEHOLDER - update after LR experiment
+min_lr_ratio: 0.01
+
+# Early stopping
+early_stopping: true
+patience: 10
+min_improvement: 0.001
+
+# Network - EXPERIMENT VARIABLE
+hidden_sizes: "1024,512,256"
+horizon: 10
+trajectory_scale: 5.0
+
+# Output
+save_dir: "data/navigation/imitation/training/forest_trajectory/a_star/architecture_experiment"
+
+# Training settings
+validation_split: 0.001
+eval_frequency: 2000
+checkpoint_frequency: 20000
+seed: 42

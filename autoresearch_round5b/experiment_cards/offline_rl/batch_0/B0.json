@@ -1,0 +1,68 @@
+{
+  "1_id_category": "offline_rl-B0 \u2014 offline_rl / IQL mixed-quality (A*-path_following)",
+  "2_motivation": "Seed the offline_rl anchor with the best manually-tuned IQL recipe from the mixed-quality study \u2014 the strongest reproducible offline-RL baseline we have, so batch-1+ tries to beat it.",
+  "3_description": "IQL, V5 75D obs, action_history_dim=0 (fused 192), LIDAR-attention actor; A*-tied `path_following` reward; stability fix (`log_std_min=-5` + policy grad-clip 1.0); dataset = `astar_traj_frac_f21.hdf5` (21% failures); expectile 0.7, temperature 3.0, lr 3e-4 cosine, batch 256, 600k steps. Source: `experiment_for_paper/round5-V5-env/offline_rl_mixed_quality` (k0_f21 sweep, 3 seeds).",
+  "recipe": {
+    "algorithm": "iql",
+    "rl_config": {
+      "learning_rate": 0.0003,
+      "batch_size": 256,
+      "discount": 0.99,
+      "lr_schedule": "cosine",
+      "warmup_steps": 1000,
+      "min_lr_ratio": 0.01,
+      "num_steps": 600000,
+      "steps_per_update": 100,
+      "target_update_rate": 0.005,
+      "expectile": 0.7,
+      "temperature": 3.0,
+      "awr_clip_min": 0.0,
+      "awr_clip_max": 5.0,
+      "awr_max_weight": 20.0,
+      "critic_hidden_sizes": [
+        256,
+        256,
+        256
+      ],
+      "value_hidden_sizes": [
+        256,
+        256,
+        256
+      ],
+      "actor_hidden_sizes": [
+        256,
+        256
+      ],
+      "use_layer_norm": true,
+      "use_attention": true,
+      "lidar_hidden_size": 64,
+      "num_attention_heads": 4,
+      "action_history_dim": 0,
+      "critic_weight_decay": 0.0001
+    },
+    "reward_config": {
+      "reward_type": "path_following",
+      "obs_format": "v5",
+      "proximity_scale": 5.0,
+      "waypoint_index": 0,
+      "velocity_dt": 0.5
+    },
+    "dataset_path": "data/imitation/astar_traj_frac_f21.hdf5",
+    "obs_dim": 75,
+    "restore_checkpoint_path": null,
+    "output_checkpoint": "experiment_for_paper/round5-V5-env/offline_rl_mixed_quality/training_k0_f21_s{1,7,42}/iql_*",
+    "provenance": "verified vs training_summary.json (local), 2026-06-25; num_steps=600000 planned, early-stopped ~200000. ckpt-pointer corrected stable_f21->k0_f21 2026-06-27 (only k0_f21 reproduces anchor: per-seed composites [72.92,71.17,73.08] mean 72.39 == anchor; stable_f21 ~55); action_history_dim=0 + critic_weight_decay=1e-4 (CLI-applied in k0_sweep.sh) added to recipe"
+  },
+  "4_expected_result": "composite \u2248 72.4 \u00b1 0.9 over the 6-density sweep; @0.04 \u2248 94.3%.",
+  "expected_falsification": "if a re-run at this recipe scores < ~68 composite across 3 seeds, the anchor is not reproducible.",
+  "5_actual_result": "Composite 72.4 [71.2,73.1] (single_seed=False, provisional=False, densities_present=['0.01', '0.02', '0.04', '0.08', '0.12', '0.16'], obs_dim=75). Per-density: 0.01:97.7 | 0.02:98.3 | 0.04:94.3 | 0.08:69.5 | 0.12:43.7 | 0.16:30.8. Source checkpoint: (cluster; retrain deferred) offline_rl_mixed_quality k0_f21. Anchor: state/anchors/offline_rl.json.",
+  "6_analysis": null,
+  "7_gap_and_future": "Core-MLP deviation (TODO): this B0 anchor's IQL policy is a LIDARAttentionGaussianActor with actor/critic width [256,256] + attention, NOT the (512,256,128) core mandated by program.md §5/§12.8. Pre-launch expedient (no time to re-train before launch). The (512,256,128) core-MLP constraint stays non-negotiable for ALL batch-1+ autoresearch experiments; a batch-1 offline_rl slot should port the policy onto the standard core (treating the attention block as an auxiliary module). See program.md §12.3 'Core-MLP deviation' note.",
+  "id": "offline_rl-B0",
+  "stream": "offline_rl",
+  "batch": 0,
+  "status": "complete",
+  "reopen_candidate": false,
+  "source_path": "(cluster; retrain deferred) offline_rl_mixed_quality k0_f21",
+  "build_commit": "b315082287a78d228c590837920235b39cce30bd"
+}

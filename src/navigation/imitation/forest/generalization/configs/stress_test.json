@@ -1,0 +1,125 @@
+{
+  "name": "Combined Stress Test Scenarios",
+  "description": "Tests policy under extreme combinations of environmental factors",
+  "training_config": {
+    "room_xdim": 30,
+    "room_ydim": 60,
+    "obstacle_density": 0.04,
+    "obstacle_radius": 0.3
+  },
+  "variations": [
+    {
+      "name": "Baseline",
+      "description": "30m × 60m room, 0.04 trees/m², 0.3m radius (training configuration)",
+      "room_config": {
+        "room_xdim": 30,
+        "room_ydim": 60,
+        "wall_buffer": 1.0
+      },
+      "obstacle_config": {
+        "intensity": 0.04,
+        "radius": 0.3,
+        "shape": "circle"
+      }
+    },
+    {
+      "name": "Dense + Large",
+      "description": "High density (0.08) + Large obstacles (0.5m) - Double challenge",
+      "room_config": {
+        "room_xdim": 30,
+        "room_ydim": 60,
+        "wall_buffer": 1.0
+      },
+      "obstacle_config": {
+        "intensity": 0.08,
+        "radius": 0.5,
+        "shape": "circle"
+      }
+    },
+    {
+      "name": "Cramped Space",
+      "description": "Small room (20×40m) + High density (0.08) - Claustrophobic environment",
+      "room_config": {
+        "room_xdim": 20,
+        "room_ydim": 40,
+        "wall_buffer": 1.0
+      },
+      "obstacle_config": {
+        "intensity": 0.08,
+        "radius": 0.3,
+        "shape": "circle"
+      }
+    },
+    {
+      "name": "Sparse + Huge",
+      "description": "Low density (0.02) + Very large obstacles (0.6m) - Navigation bottlenecks",
+      "room_config": {
+        "room_xdim": 30,
+        "room_ydim": 60,
+        "wall_buffer": 1.0
+      },
+      "obstacle_config": {
+        "intensity": 0.02,
+        "radius": 0.6,
+        "shape": "circle"
+      }
+    },
+    {
+      "name": "Wide Open + Tiny",
+      "description": "Large room (50×100m) + Low density (0.01) + Small obstacles (0.15m) - Perception challenge",
+      "room_config": {
+        "room_xdim": 50,
+        "room_ydim": 100,
+        "wall_buffer": 1.0
+      },
+      "obstacle_config": {
+        "intensity": 0.01,
+        "radius": 0.15,
+        "shape": "circle"
+      }
+    },
+    {
+      "name": "Extreme Density + Mixed Shapes",
+      "description": "Very high density (0.12) + Mixed obstacle shapes - Worst case scenario",
+      "room_config": {
+        "room_xdim": 30,
+        "room_ydim": 60,
+        "wall_buffer": 1.0
+      },
+      "obstacle_config": {
+        "intensity": 0.12,
+        "radius": 0.3,
+        "shape": "mixed",
+        "rect_width": 0.6,
+        "rect_length": 0.3,
+        "ellipse_a": 0.45,
+        "ellipse_b": 0.25,
+        "mixed_ratios": {"circle": 0.33, "rectangle": 0.33, "ellipse": 0.34}
+      }
+    }
+  ],
+  "evaluation_config": {
+    "num_episodes_per_variation": 100,
+    "seed": 42,
+    "metrics": [
+      "success_rate",
+      "collision_rate",
+      "episode_length",
+      "path_efficiency",
+      "min_clearance",
+      "timeout_rate"
+    ]
+  },
+  "expected_results": {
+    "hypothesis": "Policy will fail under combined stress conditions that exceed training distribution",
+    "worst_case_scenarios": [
+      "Cramped Space: Small room + high density",
+      "Dense + Large: High obstacle coverage",
+      "Extreme Density + Mixed Shapes: Perceptual and spatial overload"
+    ],
+    "best_case_scenarios": [
+      "Wide Open + Tiny: Easy navigation with good perception",
+      "Sparse + Huge: Clear paths despite large obstacles"
+    ]
+  }
+}

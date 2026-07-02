@@ -1,0 +1,47 @@
+# Brainstormer Report — Stream `d08`, Batch 2
+
+**Stream**: d08 (totally-new-idea, ANCHORLESS — bar is the card's `expected_falsification`)
+**Batch**: 2
+**Total iterations**: 3
+**Slot filled**: yes
+**Reopen candidates resolved**: n/a (none exist for d08; B1.json `reopen_candidate: false`)
+
+## Slot
+- **Category**: clearance-preserving contrastive positives (selective-augmentation excision of the entangled clearance axis). Re-enables the d08-B1 InfoNCE density-invariance auxiliary with a fixed positive-construction operator.
+
+- **Motivation** (kkanbu, verbatim): "B1 didn't fail because contrastive density-invariance is wrong — it failed because my positive-construction operator was sloppy. Count-perturbation genuinely moves nearest clearance by 0.332 m, so 'invariance to count' geometrically entailed 'invariance to clearance,' and InfoNCE — being a shortcut-seeker — happily suppressed the exact safety axis collision avoidance reads (probe R² 0.417→0.018, braking law inverted). The mechanism analysis told me the entangled slice is NARROW and identifiable … That's the whole point: it's excisable BY CONSTRUCTION. The question I actually want answered is the clean two-sided one — can I get the far-clutter/count invariance I wanted WITHOUT touching clearance? This is the load-bearing scientific control … hold the operator as the single axis, let the surviving (or dying) gain be attributable to it alone."
+
+- **Concrete config** (kkanbu's words + assembled across turns 1-2):
+  - **Positive-construction operator (the single load-bearing axis)**: re-enable the InfoNCE contrastive auxiliary above the frozen (512,256,128) core on the LIDAR-Attention BC student (same head/tap as B1), but build positives by perturbing (drop/add via uniform[0,0.5] fraction) ONLY obstacles OUTSIDE the k-nearest set, then re-raycast — so the k-nearest set and the nearest clearance are unchanged BY CONSTRUCTION. The contrast that isolates the operator is clearance-preserving-positives vs B1's count-perturbation positives.
+  - **"Far" definition — DECISION: route (a), the fixed k-nearest cutoff** (NOT the Action-Bisimulation dynamics criterion). kkanbu, verbatim: "I want (a) for THIS slot precisely because it makes Δclearance→0 a CONSTRUCTED, verifiable, geometric guarantee — I can measure |Δclearance| in the positive bank and confirm it's ~0 before I trust any result. The Action-Bisimulation dynamics-relevance criterion (b) is more principled … but it introduces a learned/estimated 'safe to perturb?' judgment that becomes a SECOND moving part confounding the operator I'm trying to isolate. One axis at a time — (b) is future work, and it's the natural next slot if (a) wins or leaks at the cutoff boundary."
+  - **Arms — THREE**: (1) aux with clearance-preserving positives; (2) matched no-aux baseline; (3) B1-style count-perturbation aux arm. kkanbu: "I want arm (3) as the direct contrast — without it I can't cleanly say the rescue came from clearance-preservation rather than from any incidental recipe change since B1; it's the negative control that makes the operator the attributable variable."
+  - **Checkpoint-selection fix + how it is kept SEPARABLE**: apply it REGARDLESS of the positive redesign (it is a confound to correct anyway). Separability protocol (kkanbu, verbatim): "holding the selector fixed across all three arms is the whole game — if I let best-step selection vary between arms, any composite difference is a checkpoint-selection artifact rather than the aux head's effect, so I report under BOTH selectors precisely to prove the gain survives the selector choice and isn't a measurement confound (I got burned by exactly that confound in the d11 γ-shortening run)." Concretely: hold the best-step selector FIXED across all 3 arms, AND report probe R² + composite under BOTH the old clearance-blind BC-val selector and the new clearance-probe-gated selector (maximizing nearest-obstacle-dist probe R²) for all 3 arms.
+  - **Route (c) equivariance (variant/equivariant branch)**: strictly FUTURE-WORK FALLBACK, only if (a) still leaks density. kkanbu: "one axis at a time, because I concentrate the lever on the training/observation change and refuse to confound attribution."
+  - **Offline precomputed-bank engineering lever**: ADOPT it (precompute a bank of K clearance-preserving re-raycast views per episode; sample positives from the bank each step) to avoid B1's ~32 h re-raycast / h200 jit-NaN cost. kkanbu: "speed serves rigor — with the science caveat that a finite bank of K re-raycast views is itself a coverage mechanism, so I'd hold the bank fixed across arms and watch that I'm not buying OOD competence through augmentation coverage rather than genuine density-invariance." → hold the bank FIXED across arms; monitor that the probe-R² guard (below) distinguishes genuine invariance from augmentation-coverage gains.
+
+- **Expected outcome** (kkanbu, verbatim, directional — d08 anchorless, no invented magnitude): "(i) On the composite I expect the clearance-preserving-positive operator to land at or above the matched no-aux baseline … relative to B1's aux arm I expect a large recovery; relative to no-aux I expect non-inferiority at minimum, with the real test being whether it edges above. (ii) If there's a genuine gain, it should sit in the OOD-dense bands — δ0.12/δ0.16 — not in the low-density open field … the out-of-distribution densities are the real test of competence. (iii) The nearest-obstacle-dist probe R² should stay intact — close to the no-aux 0.417, NOT collapse toward B1's 0.018 … A collapsed R² would be the tell that I've reintroduced B1's failure mechanism under a new name."
+
+- **Expected falsification** (kkanbu, verbatim — two-sided): "Hypothesis H about stream d08 — that the clearance-preserving-positive operator induces a density-invariant representation that lifts OOD-dense performance WITHOUT destroying the clearance signal — is FALSIFIED if EITHER the OOD-dense composite fails to improve over the matched no-aux baseline (CI does not exclude zero) OR the nearest-obstacle-dist probe R² collapses away from the no-aux ≈0.417 toward B1's 0.018, since either failure means the operator bought no genuine invariance or it bought it by severing the very clearance information it was meant to preserve." (Two-sided guard uses the promoted B1 mechanism tool — embedding_geometry_recoverability / aux_invariance_safety_feature_entanglement — that produced the 0.417 baseline.)
+
+- **Immutables self-check**: pass — all 8 §5 immutables respected (positive evidence recorded in iteration_3.md). LIDAR-only re-raycast positives; loco frozen (read-only absolute path); env fundamentals untouched (perturbation is an offline contrastive-positive view, not a training-env obstacle-gen change); eval six-density sweep + fixed composite unchanged; v5_clean ~10k demos with derived/augmented positives (the precomputed bank is a finite augmentation set FROM v5_clean, not new demos / not 10×); core MLP (512,256,128) immutable (aux projection head on a param-free embedding tap, dropped at save); Env = Go1NavigationForestEnvV5; no curriculum (trains at FIXED δ=0.04, the far-obstacle perturbation alters only the contrastive positive view, not the training-distribution timeline; LR cosine/warmup are permitted non-curriculum). No §5 conflict surfaced → no corrective iteration needed.
+
+- **Anchor reference**: `null` (d08 is a totally-new-idea / paradigm-discovery stream — anchorless per program.md §12.6 and ADR 0009; the bar is the card's two-sided `expected_falsification` clause, not a paradigm anchor).
+
+- **Source iteration**: [iteration_1.md](iteration_1.md) (category, motivation, far=(a) decision, 3 arms, checkpoint-both-selectors) + [iteration_2.md](iteration_2.md) (selector-fixed-across-arms, route-c future-work, precomputed bank) + [iteration_3.md](iteration_3.md) (expected outcome, two-sided falsifier).
+
+## Reopen candidates (this stream, prior batches)
+| Candidate | Verdict (retry / drop) | Eased conditions if retry | Source iteration |
+|---|---|---|---|
+| (none — d08-B1 `reopen_candidate: false`; no prior skipped slots) | n/a | n/a | n/a |
+
+## Skipped slot (if applicable)
+Not applicable — slot filled.
+
+## Summary table
+| Slot | Category | Proposal one-liner | Status |
+|---|---|---|---|
+| 1 | clearance-preserving contrastive positives | Re-enable the InfoNCE density-invariance aux but perturb ONLY obstacles outside the k-nearest set (Δclearance→0 by construction); 3 arms (clearance-preserving aux / no-aux / B1 count-perturb aux); selector held fixed across arms + reported under both BC-val and clearance-probe-gated; precomputed offline view bank held fixed across arms; two-sided falsifier (OOD-dense composite gain AND probe R² stays ≈0.417). | filled |
+
+## kkanbu integrity notes
+- All 3 calls used `learn=False`; single reused `session_id` 81d02cfe-5ad8-45c3-a681-2d5e904e1ab5; active profile `scientist`. 0 kkanbu-unreachable events.
+- Turn 2 carried kkanbu's own ⚑review flag — this is a kkanbu-INTERNAL artifact (its graph does not persist prior-turn committed content under `learn=False`), NOT a low-confidence proposal. kkanbu still answered every structural field faithfully from the user's research values, consistent with the turn-1 thesis and B1 card part 7. It declined only to invent specific magnitude/falsifier numbers; iteration_3 closed those neutrally within d08's established "CI excluding zero" convention. No proposal content was fabricated by the brainstormer.

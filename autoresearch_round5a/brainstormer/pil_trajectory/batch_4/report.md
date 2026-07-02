@@ -1,0 +1,44 @@
+# Brainstormer Report — Stream `pil_trajectory`, Batch 4
+
+**Stream**: pil_trajectory
+**Batch**: 4
+**Total iterations**: 2 (turn 2 was a NEUTRAL continuation of a token-truncated turn-1 answer, not a correction)
+**Slot filled**: yes
+**Reopen candidates resolved**: n/a (none exist in this stream)
+**kkanbu**: session fb73f4ad-a96a-4283-a4b1-af375f9d4bb6 (reused both turns; learn=False both calls; profile=scientist; 0 unreachable events)
+
+## Slot
+- **Category** (kkanbu, verbatim): "supervision-reweight (Focal-R on the gated-conflict corrective-δ loss)."
+- **Motivation** (kkanbu, verbatim): "The B3 mechanism is clean — the gate fires on 100% of same-obstacle residuals, room existed (67% had >1.2m passable corridor), yet the head emits ~0 δ on 75-90% of dense committed conflicts. That's not a physics wall, it's a supervision-coverage limit: the corrective-δ target is zero-dominated by the open-space majority, so the head learns the safe mean. This is exactly the kind of single-axis lever I like — hold everything frozen, change ONE thing (the per-sample weighting of the conflict loss), and the falsifier reads directly off the clearance delta. Cheapest reliable route to the missing competence."
+- **Concrete config** (kkanbu, verbatim): "Keep the existing B3 head-only L2 (or smooth-L1) regression loss on δ, target = gate*clip(expert_lat − core_lat, ±δmax=1.0m). Define per-sample error e_i = |δ_pred,i − δ_target,i| (the head's prediction error vs its supervised target). Focal-R weight: w_i = (σ(|β·e_i| + ζ))^γ in the paper's form, or the simpler w_i ∝ |e_i|^γ — I'll use w_i = |e_i|^γ normalized so mean(w_i) = 1 over the batch to keep the effective LR matched to B3. CRITICAL: the reweight applies ONLY to the gated-conflict subset (gate open). The δ≈0 open-space majority keeps its UNCHANGED B3 loss — w=1, untouched — so we don't disturb the mass the head already gets right. γ=0 reduces exactly to B3 (control). γ-PILOT GRID: {0, 0.5, 1.0, 2.0} swept as the single scalar. FROZEN: core MLP (512,256,128), gate (±45° cone, <3.0m), δmax=1.0m, lookahead=3 train+eval-consistent, lr 1e-3 constant, batch 1024, patience 20, horizon 10, scale 5.0, v5_clean_trajectory, δ=0.04 train density. Stage 1+2 seeds."
+  - Exact Focal-R form, also restated in the reaffirmation (turn 2, verbatim): "Focal-R loss = (1/n) Σ |2σ(β·e_i) − 1|^γ · ℓ(e_i), where e_i is the per-sample prediction error, ℓ the base regression loss (L1), and (β, γ) the focusing scalars — error-driven, so the loss self-targets the hard, high-error trajectory regions." (kkanbu offers two interchangeable realizations — the paper's σ-focal form and the simpler `w_i = |e_i|^γ` normalized to mean 1; γ is the single swept scalar, applied ONLY on the gate-open subset.)
+- **Expected outcome** (kkanbu, verbatim): "The mechanism is targeted, so I expect movement concentrated where B3 under-fired — the dense tier, especially d0.16. The clearance delta on gated-but-zero conflicts should rise off ~0.000m toward the flip-set's +0.24m; d0.16 success should lift beyond B3's +4.09-over-baseline (B3's dense lift was already monotonic +5.3/+8.3pp, so the headroom is real). Low-density bands (d0.01-0.08) should be FLAT — the gate rarely opens there, so the reweight barely touches them. If γ is too large I expect the mirror-image trap: over-firing δ on marginal conflicts that trades back the d0.12 gain — that's exactly what the two-sided falsifier guards."
+- **Expected falsification** (kkanbu, verbatim): "Hypothesis H about stream `pil_trajectory` is FALSIFIED — reusing B3's collision_split.py gate-reconstruction harness — UNLESS, in the 3-seed mean, BOTH legs hold simultaneously: (1) the gated-conflict clearance delta rises measurably above ~0 (i.e. the closing-velocity-into-cone events that B3 left flat now show a clearance improvement whose CI excludes 0, not a wash), AND (2) dense-tier success — especially d0.16 — lifts by MORE than B3's +4.09-over-baseline (so a genuine further gain, not a re-derivation of B3's window). It is ALSO falsified — the giveback leg — if that dense-tier lift is bought back by ANY of: a regression in the δ≈0 mass, a regression in the low-density bands (d0.01–0.08), OR erasure of the existing d0.12 gain (each guarded at no worse than ~−1pp, CI-respecting). Critically, since this whole round taught me the giveback hides in FALLS not collisions, the harness must split d0.16 failures by mode: a clearance 'win' that converts conflicts into braking tip-over falls counts as FALSIFIED, not a partial pass."
+- **Focal-R vs LDS reaffirmation** (kkanbu, verbatim): "I prefer this over LDS's static inverse-density reweighting for one reason that is decisive for ATTRIBUTION: LDS reweights by a label-density estimate fixed before training, which bakes in a prior about WHERE the hard cases live and confounds the result — if it works, I can't tell whether I fixed the conflict mechanism or just happened to up-weight the right density band by construction. Focal-R lets the model's own residual say which samples are hard, so a dense-tier lift is cleanly attributable to the closing-conflict cases actually being learned rather than to a hand-set inverse-density prior. That's the same control logic I use everywhere — strip the 'it just saw/weighted enough of the right thing' explanation so any surviving gain has to be a genuinely learned competence."
+- **Immutables self-check**: pass — all 8 §5 immutables respected with positive evidence (brainstormer-run on the completed config; no §5 conflict needed surfacing back to kkanbu).
+  1. LIDAR only — the head reads the 64-beam ring + the committed plan; the gate is a forward LIDAR cone. No depth/camera/RGB — OK.
+  2. Locomotion frozen — head-only training (γ-reweight of the head loss); B0 core frozen; the joint-controller checkpoint is read-only, no gradients into it — OK.
+  3. Environment fundamentals fixed — trains at FIXED δ=0.04 on v5_clean_trajectory, same 30×30 m room / obstacle-generation logic — OK.
+  4. Evaluation pipeline fixed — the six-density sweep + fixed composite weighting is untouched; collision_split.py is a post-hoc diagnostic harness, NOT an eval-pipeline edit — OK.
+  5. Training-data scale fixed — a per-sample loss weight on the SAME existing v5_clean_trajectory demos; no regen, no 10× scale-up — OK.
+  6. Core MLP (512,256,128) immutable — frozen B0 core; the nudge head is the auxiliary module; this is a supervision-reweight, no architecture/loss-family change — OK.
+  7. Env = Go1NavigationForestEnvV5 — yes, the B3/B0 trajectory pipeline — OK.
+  8. No curriculum — trains at FIXED δ=0.04 with NO density/room/reward schedule across steps. The Focal-R error-driven weight changes which samples dominate the gradient (a permitted loss reweighting), but does NOT vary the training-time obstacle distribution across training steps — OK.
+- **Anchor reference**: `null` (kkanbu confirmed verbatim: "confirmed null — `pil_trajectory` is a paradigm stream, evaluated against its own baseline, no cross-stream champion re-target here."). Matches the ADR 0009 policy for paradigm streams. Bar = the B3 nudge baseline (3-seed 78.48 / +4.09 over matched static_lo3); own-stream anchor 63.39 is the weaker secondary reference.
+- **Source iteration**: [iteration_1.md](iteration_1.md) (category + motivation + config + expected outcome) and [iteration_2.md](iteration_2.md) (expected_falsification + anchor_reference confirmation + Focal-R-vs-LDS reaffirmation).
+
+## kkanbu confidence note (recorded, not filtered — §6 no-decide)
+kkanbu graph confidence 0.633 (turn 1) / 0.615 (turn 2); llm_confidence 0.7; flagged=false both turns. The turn-2 self-assessed in-payload confidence was 0.42 with the reasoning itself token-truncated ("The graph has rich entries on my falsification philosophy (two-sided guards, attribution via deliberate controls, give..."). The proposal extrapolates from the user's stored falsification philosophy (two-sided guards, attribution via deliberate controls, giveback-hides-in-falls) applied to the pil_trajectory-specific B3 mechanism supplied in context; recorded as-is per the no-decide rule.
+
+## Reopen candidates (this stream, prior batches)
+| Candidate | Verdict (retry / drop) | Eased conditions if retry | Source iteration |
+|---|---|---|---|
+| (none) | — | — | — |
+
+## Skipped slot (if applicable)
+N/A — slot filled.
+
+## Summary table
+| Slot | Category | Proposal one-liner | Status (filled/skipped) |
+|---|---|---|---|
+| 1 | supervision-reweight (Focal-R) | Focal-R error-driven per-sample reweight (γ ∈ {0,0.5,1.0,2.0}) of the EXISTING B3 nudge-head corrective-δ loss on the gate-open subset only (δ≈0 mass untouched, w=1); all else frozen (gate, δmax=1.0m, lookahead=3, B0 recipe, frozen core); two-sided falsifier via collision_split.py with a falls-mode split. | filled |

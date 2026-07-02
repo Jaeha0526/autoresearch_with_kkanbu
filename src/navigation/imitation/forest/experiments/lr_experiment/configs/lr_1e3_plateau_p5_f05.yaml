@@ -1,0 +1,33 @@
+# LR Experiment: ReduceLROnPlateau - Default Settings
+# Config: lr=1e-3, reduce_on_plateau, patience=5, factor=0.5
+# Rationale: Test adaptive LR reduction when validation loss plateaus
+
+num_steps: 600000
+batch_size: 1024
+learning_rate: 0.001       # 1e-3 initial
+
+# LR schedule - ReduceLROnPlateau (adaptive)
+lr_schedule: "reduce_on_plateau"
+warmup_steps: 5000         # Gradual ramp to peak LR
+plateau_factor: 0.5        # Multiply LR by 0.5 when reducing
+plateau_patience: 5        # Reduce after 5 evaluations without improvement
+min_lr_ratio: 0.001        # Stop reducing when LR reaches 1e-6
+
+# Early stopping
+early_stopping: true
+patience: 20               # Stop after 20 evaluations without improvement (separate from plateau_patience)
+min_improvement: 0.001
+
+# Network
+hidden_sizes: "512,256,128"
+horizon: 10
+trajectory_scale: 5.0
+
+# Output
+save_dir: "data/navigation/imitation/training/forest_trajectory/a_star/lr_experiment"
+
+# Training settings
+validation_split: 0.001
+eval_frequency: 2000
+checkpoint_frequency: 20000
+seed: 42

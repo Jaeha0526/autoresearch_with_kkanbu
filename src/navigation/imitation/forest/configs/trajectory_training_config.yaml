@@ -1,0 +1,78 @@
+# Trajectory Prediction Training Configuration
+# =============================================
+# This config trains a student policy to predict future waypoints
+# from 70D observations (6D base state + 64D LIDAR).
+# At inference time, pure pursuit converts trajectories to velocities.
+#
+# Usage:
+#   python src/navigation/imitation/forest/train_trajectory_student.py \
+#     data/navigation/demonstrations/forest/expert_10k_trajectories_h10.hdf5 \
+#     --config src/navigation/imitation/forest/configs/trajectory_training_config.yaml
+#
+# CLI options override config file values. Example:
+#   python src/navigation/imitation/forest/train_trajectory_student.py \
+#     data/navigation/demonstrations/forest/expert_10k_trajectories_h10.hdf5 \
+#     --config src/navigation/imitation/forest/configs/trajectory_training_config.yaml \
+#     --num-steps 200000  # Override num_steps
+
+# Training parameters
+num_steps: 150000          # Number of gradient updates
+batch_size: 1024           # Batch size for training
+learning_rate: 0.001       # Adam optimizer learning rate (1e-3)
+
+# Learning rate schedule
+# Options: "constant", "cosine", "linear"
+lr_schedule: "constant"    # LR schedule type
+warmup_steps: 0            # Number of warmup steps (0 to disable)
+min_lr_ratio: 0.01         # Minimum LR as fraction of peak LR (for cosine/linear)
+                           # min_lr = learning_rate * min_lr_ratio
+
+# Example LR schedule configurations:
+#
+# Constant (default):
+#   lr_schedule: "constant"
+#   warmup_steps: 0
+#
+# Cosine annealing with warmup:
+#   lr_schedule: "cosine"
+#   warmup_steps: 1000
+#   min_lr_ratio: 0.01      # Decays to 1% of peak LR
+#
+# Linear decay with warmup:
+#   lr_schedule: "linear"
+#   warmup_steps: 1000
+#   min_lr_ratio: 0.1       # Decays to 10% of peak LR
+
+# Early stopping
+# Stop training when validation loss doesn't improve by min_improvement for patience evaluations
+early_stopping: true       # Enable/disable early stopping
+patience: 20               # Number of evaluations without improvement before stopping
+min_improvement: 0.001     # Minimum relative improvement threshold (0.1%)
+                           # Example: if best_val_loss=0.01, improvement must be >0.00001
+
+# Network architecture
+# Hidden layer sizes as comma-separated string
+hidden_sizes: "512,256,128"
+
+# Trajectory-specific parameters
+horizon: 10                # Number of waypoints to predict (10 waypoints * 0.5s = 5s horizon)
+trajectory_scale: 1.0      # Max waypoint distance for output scaling (meters)
+                           # Use 1.0 for position-based datasets (waypoints already in meters)
+                           # Use 5.0 for velocity-integrated datasets
+
+# Output directory for checkpoints and logs
+save_dir: "data/navigation/imitation/training/forest_trajectory"
+
+# Validation settings
+validation_split: 0.001    # 0.1% of data for validation (sufficient for large datasets)
+eval_frequency: 500        # Evaluate on validation set every N steps
+
+# Checkpointing
+checkpoint_frequency: 5000 # Save checkpoint every N steps
+
+# Reproducibility
+seed: 42
+
+# Resume training from checkpoint (optional)
+# Uncomment and set path to resume from a previous checkpoint
+# resume_from: "data/navigation/imitation/training/forest_trajectory/bc_trajectory_training_TIMESTAMP/checkpoints/step_50000"

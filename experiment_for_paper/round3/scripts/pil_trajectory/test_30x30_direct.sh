@@ -1,0 +1,50 @@
+#!/bin/bash
+#SBATCH --job-name=test_30x30_direct
+#SBATCH --output=logs/round3/%x_%j.out
+#SBATCH --error=logs/round3/%x_%j.err
+#SBATCH --time=1:00:00
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=64G
+#SBATCH --gres=gpu:1
+#SBATCH --partition=gpu
+
+# =============================================================================
+# Test: 30x30 room directly (no iterables) to compare with shape tests
+# Expected: ~89% success rate if fixes are correct
+# =============================================================================
+
+set -e
+cd <repo-root>
+
+export MUJOCO_GL=egl
+export PYOPENGL_PLATFORM=egl
+export XLA_PYTHON_CLIENT_PREALLOCATE=false
+export XLA_PYTHON_CLIENT_MEM_FRACTION=0.8
+export PYTHONUNBUFFERED=1
+
+module load cuda/12.2.1-gcc-11.3.1-sdqrj2e
+source venv/bin/activate
+
+VENV_SITE_PACKAGES="venv/lib/python3.11/site-packages"
+export LD_LIBRARY_PATH="${VENV_SITE_PACKAGES}/nvidia/cusparse/lib:${VENV_SITE_PACKAGES}/nvidia/cublas/lib:${VENV_SITE_PACKAGES}/nvidia/cufft/lib:${VENV_SITE_PACKAGES}/nvidia/cusolver/lib:${VENV_SITE_PACKAGES}/nvidia/cudnn/lib:${VENV_SITE_PACKAGES}/nvidia/cuda_runtime/lib:${VENV_SITE_PACKAGES}/nvidia/cuda_cupti/lib:${VENV_SITE_PACKAGES}/nvidia/cuda_nvrtc/lib:${VENV_SITE_PACKAGES}/nvidia/nccl/lib:${VENV_SITE_PACKAGES}/nvidia/nvjitlink/lib:${VENV_SITE_PACKAGES}/nvidia/nvshmem/lib:${LD_LIBRARY_PATH}"
+export PYTHONPATH="$(pwd)/src:$PYTHONPATH"
+
+mkdir -p logs/round3
+
+echo "=============================================="
+echo "Test: 30x30 room direct (no room_sizes loop)"
+echo "Expected: ~89% success rate"
+echo "=============================================="
+echo "Start time: $(date)"
+echo ""
+
+# Use eval_generalizability directly - it defaults to 30x30 room with no iterables
+python src/navigation/main.py evaluate "configs/Go1NavigationForestEnvV2/generalizability/eval_generalizability.py"
+
+echo ""
+echo "=============================================="
+echo "Test complete!"
+echo "End time: $(date)"
+echo "=============================================="

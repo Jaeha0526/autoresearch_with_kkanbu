@@ -1,0 +1,30 @@
+# PIL Control Attention + MAF0 (no action history) — cell ③' of the round5 2x2x2 ablation
+# (MAF=0.3 | MAF=0.0) x (no hist | Hist K=3) x (MLP | Attention).
+# All cells share identical round5 hyperparameters and differ only in dataset + backbone.
+# Compared to cell ③ (MLP + MAF0), this swaps the MLP backbone for LIDAR attention.
+# Diagnostic value: confirms MAF0 is harmless on attention as it is on MLP, completing
+# the 2x2x2 factorial. Predicted ~88-89% (≈ cell ③).
+
+dataset: experiment_for_paper/round4-V3-env/data/astar_demos_30x30_v3_maf0_with_positions.hdf5
+save_dir: experiment_for_paper/round5/pil_control_attention_maf0/training
+
+# Architecture
+attention: true
+hidden_sizes: "512,256,128"
+
+# Training hyperparameters — IDENTICAL to other round5 PIL Control runs
+num_steps: 600000
+batch_size: 512
+learning_rate: 0.001
+lr_schedule: cosine
+warmup_steps: 3000
+min_lr_ratio: 0.01
+
+# Validation & early stopping
+validation_split: 0.1
+patience: 50
+min_improvement: 0.001
+eval_frequency: 500
+checkpoint_frequency: 5000
+
+seed: 42

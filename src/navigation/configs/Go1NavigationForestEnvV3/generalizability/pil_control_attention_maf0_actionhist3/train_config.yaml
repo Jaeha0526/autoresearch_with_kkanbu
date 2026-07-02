@@ -1,0 +1,31 @@
+# Conservative retrain for PIL Control Attention MAF0+ActionHist3
+# Only change: val_split 0.001 -> 0.1 (fix unrepresentative validation set)
+# All other hyperparameters kept at proven values from 92% success run.
+# Previous attempt (LR 3e-3, batch 1024) collapsed to 10% — attention models
+# are highly LR-sensitive and the 3x increase caused sharp minimum convergence.
+# Target: >=95% success rate at 0.04 density
+
+dataset: experiment_for_paper/round5/data/astar_demos_30x30_v3_maf0_actionhist3.hdf5
+save_dir: experiment_for_paper/round5/pil_control_attention_maf0_actionhist3/training
+
+# Architecture (unchanged)
+attention: true
+action_history_k: 3
+hidden_sizes: "512,256,128"
+
+# Training hyperparameters — KEEP proven values from 92% run
+num_steps: 600000
+batch_size: 512
+learning_rate: 0.001
+lr_schedule: cosine
+warmup_steps: 3000
+min_lr_ratio: 0.01
+
+# Validation & early stopping — THE ONE CHANGE
+validation_split: 0.1
+patience: 50
+min_improvement: 0.001
+eval_frequency: 500
+checkpoint_frequency: 5000
+
+seed: 42

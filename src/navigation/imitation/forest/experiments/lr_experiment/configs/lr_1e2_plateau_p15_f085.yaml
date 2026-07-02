@@ -1,0 +1,33 @@
+# LR Experiment: ReduceLROnPlateau - High Start + Gentle Adaptive Decay
+# Config: lr=1e-2, reduce_on_plateau, patience=15, factor=0.85
+# Rationale: Start high (adaptive scheduler will reduce if needed), gentle decay
+
+num_steps: 600000
+batch_size: 1024
+learning_rate: 0.01          # 1e-2 initial (higher start for adaptive exploration)
+
+# LR schedule - ReduceLROnPlateau (adaptive, gentle)
+lr_schedule: "reduce_on_plateau"
+warmup_steps: 3000           # Shorter warmup for higher LR
+plateau_factor: 0.85         # Gentle decay (better than 0.7)
+plateau_patience: 15         # Patient reduction (better than 10)
+min_lr_ratio: 0.001          # min_lr = 1e-5 (wide range: 1e-2 -> 1e-5)
+
+# Early stopping
+early_stopping: true
+patience: 20                 # Stop after 20 evaluations without improvement
+min_improvement: 0.001
+
+# Network
+hidden_sizes: "512,256,128"
+horizon: 10
+trajectory_scale: 5.0
+
+# Output
+save_dir: "data/navigation/imitation/training/forest_trajectory/a_star/lr_experiment"
+
+# Training settings
+validation_split: 0.001
+eval_frequency: 2000
+checkpoint_frequency: 20000
+seed: 42

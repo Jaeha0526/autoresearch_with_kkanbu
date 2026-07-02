@@ -1,0 +1,45 @@
+# Configuration file for collect_demos_vmap.py
+# Vectorized demonstration collection using JAX vmap
+
+# Environment version selection
+# - "v1": Go1NavigationForestEnv (70D observation, original design)
+# - "v2": Go1NavigationForestEnvV2 (69D observation, scale-invariant)
+env_version: "v1"
+
+# Basic collection parameters
+max_scenarios: null          # Maximum scenarios to collect (null = all)
+batch_size: 50              # Batch size for vmap (adjust based on GPU memory)
+max_steps: 3000              # Maximum steps per episode
+seed: 42                    # Random seed for episode execution
+
+# Input/Output paths
+scenario_path: "experiment_for_paper/data/scenarios_30x30_test.pkl"
+output: "experiment_for_paper/data/astar_demos_30x30_test.hdf5"
+locomotion_checkpoint: "example_data/locomotion/Go1JoystickFlatTerrain_20251013_204628/training/checkpoints/000100270080"
+
+# Pure Pursuit controller parameters
+controller:
+  max_speed: 0.75           # Conservative speed for safe navigation (m/s)
+  max_yaw_rate: 0.75        # Conservative turning rate (rad/s)
+  lookahead_distance: 3.0   # Look ahead distance for path following (m)
+  goal_threshold: 0.5       # Distance to consider goal reached (m)
+
+# Locomotion policy parameters
+locomotion:
+  obs_size: 48              # Locomotion observation size
+  epsilon: 1e-6             # Small value to avoid division by zero
+
+# Data processing parameters
+data:
+  max_obstacles: 300        # Maximum number of obstacles per scenario
+  invalid_obstacle_value: -1000.0  # Value used for padding invalid obstacles
+  
+# Performance parameters
+performance:
+  estimated_time_per_scenario: 3  # Estimated seconds per scenario (for time estimation)
+  jit_compile_timeout: 20        # Maximum seconds for JIT compilation
+
+# Success thresholds
+thresholds:
+  goal_reached: 0.5         # Threshold for considering goal reached
+  reward_success: 0.5       # Threshold for success based on reward

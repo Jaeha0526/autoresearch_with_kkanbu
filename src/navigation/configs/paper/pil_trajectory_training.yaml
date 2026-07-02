@@ -1,0 +1,142 @@
+# =============================================================================
+# PIL Trajectory Training Configuration for Paper
+# =============================================================================
+# Privileged Imitation Learning (PIL) on Trajectory Prediction
+#
+# Training Environment: 30m x 30m room, obstacle density 0.04 trees/m^2
+# Evaluation Environment: 60m x 60m room, same density (see paper_evaluation.py)
+#
+# Best hyperparameters derived from experiments:
+#   - LR experiment: lr=5e-3, cosine schedule, 3k warmup
+#   - Data scaling: More data = better task performance (despite higher val loss)
+#   - Architecture: 512,256,128 (baseline, pending further experiments)
+#   - Horizon: 10 waypoints (baseline, pending further experiments)
+#
+# Usage:
+#   1. First collect A* demonstrations on 30x30 room with density 0.04:
+#      python src/navigation/imitation/forest/collect_demos_vmap.py \
+#        --room-size 30 30 \
+#        --obstacle-density 0.04 \
+#        --num-episodes 10000 \
+#        --horizon 10 \
+#        --output data/navigation/demonstrations/paper/pil_trajectory/astar_demos.hdf5
+#
+#   2. Train the student policy:
+#      python src/navigation/imitation/forest/train_trajectory_student.py \
+#        data/navigation/demonstrations/paper/pil_trajectory/astar_demos.hdf5 \
+#        --config src/navigation/configs/paper/pil_trajectory_training.yaml
+#
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Environment Configuration (for data collection)
+# -----------------------------------------------------------------------------
+environment:
+  room_xdim: 30                    # Room width in meters
+  room_ydim: 30                    # Room height in meters (square room)
+  obstacle_density: 0.04           # Trees per square meter (0.04 * 30 * 30 = 36 trees)
+  obstacle_radius: 0.3             # Tree radius in meters
+  obstacle_shape: "circle"         # Obstacle shape
+  wall_buffer: 1.0                 # Minimum distance from walls for spawn/goal
+  robot_radius: 0.3                # Robot collision radius
+  goal_radius: 0.5                 # Success threshold distance
+  min_goal_distance: 1.0           # Minimum spawn-to-goal distance
+
+# -----------------------------------------------------------------------------
+# LIDAR Configuration
+# -----------------------------------------------------------------------------
+lidar:
+  num_beams: 64                    # Number of LIDAR rays
+  max_range: 10.0                  # Maximum sensing range in meters
+
+# -----------------------------------------------------------------------------
+# A* Planner Configuration (for expert demonstrations)
+# -----------------------------------------------------------------------------
+planner:
+  type: "astar"                    # Planner type for demonstrations
+  grid_resolution: 0.1             # A* grid cell size in meters
+  obstacle_inflation: 1.5          # Safety margin around obstacles (meters)
+
+# -----------------------------------------------------------------------------
+# Training Hyperparameters (Best from experiments)
+# -----------------------------------------------------------------------------
+# Learning rate (from lr_experiment: lr_5e3_cosine_w3k)
+learning_rate: 0.005               # 5e-3 - optimal from LR experiment
+lr_schedule: "cosine"              # Cosine annealing schedule
+warmup_steps: 3000                 # Warmup steps for stability at high LR
+min_lr_ratio: 0.01                 # Minimum LR = 5e-5 (1% of peak)
+
+# Training duration
+num_steps: 1500000                 # Total gradient updates (1.5M - longer for deeper network)
+batch_size: 1024                   # Batch size
+
+# Early stopping
+early_stopping: true               # Enable early stopping
+patience: 20                       # Evaluations without improvement before stop
+min_improvement: 0.001             # Minimum relative improvement (0.1%)
+
+# -----------------------------------------------------------------------------
+# Network Architecture
+# -----------------------------------------------------------------------------
+# Input: 70D (6D robot state + 64D LIDAR)
+# Output: 20D (10 waypoints * 2D position)
+#
+# CRITICAL FINDING from PIL Control experiments:
+#   - [512,512,256,128] Deeper: 91.7% success (BEST)
+#   - [512,256,128] Baseline: 78.3% success
+#   - Deeper (4 layers) significantly outperforms baseline (3 layers)
+#
+# Trajectory prediction is HARDER (20D output vs 3D), so use deeper network!
+hidden_sizes: "512,256,128"         # ~203K parameters (3-layer baseline)
+# Alternative: "512,512,256,128"   # ~467K params (4-layer deeper)
+
+# -----------------------------------------------------------------------------
+# Trajectory Prediction Settings
+# -----------------------------------------------------------------------------
+horizon: 10                        # Number of future waypoints to predict
+                                   # 10 waypoints * 0.5s = 5.0s lookahead
+trajectory_dt: 0.5                 # Time interval between waypoints (seconds)
+trajectory_scale: 5.0              # Output scaling for waypoint distances
+
+# Alternatives to test:
+#   horizon: 5                     # 2.5s lookahead (more reactive)
+#   horizon: 15                    # 7.5s lookahead (more strategic)
+
+# -----------------------------------------------------------------------------
+# Validation and Checkpointing
+# -----------------------------------------------------------------------------
+validation_split: 0.001            # 0.1% for validation (large datasets)
+eval_frequency: 2000               # Evaluate every N steps
+checkpoint_frequency: 20000        # Save checkpoint every N steps
+
+# -----------------------------------------------------------------------------
+# Output Configuration
+# -----------------------------------------------------------------------------
+save_dir: "data/navigation/paper/pil_trajectory/training"
+experiment_name: "pil_trajectory_paper_v1"
+
+# -----------------------------------------------------------------------------
+# Reproducibility
+# -----------------------------------------------------------------------------
+seed: 42
+
+# -----------------------------------------------------------------------------
+# Notes for Paper
+# -----------------------------------------------------------------------------
+# Key experimental variables to report:
+#   - Training room: 30x30m, density 0.04 (36 trees)
+#   - Evaluation room: 60x60m, density 0.04 (144 trees)
+#   - Network: 203K parameters
+#   - Training time: ~X hours on GPU
+#   - Dataset size: 10,000 episodes (successful only)
+#   - Best validation loss: X.XXXX
+#   - Success rate on eval: XX.X%
+#
+# Comparison metrics across all 4 methods:
+#   - Success rate (%)
+#   - Collision rate (%)
+#   - Average steps to goal
+#   - Path efficiency
+#   - Training time
+#   - Model complexity (parameters)
+# =============================================================================

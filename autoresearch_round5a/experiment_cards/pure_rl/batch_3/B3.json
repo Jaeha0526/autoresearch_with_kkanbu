@@ -1,0 +1,119 @@
+{
+  "id": "pure_rl-B3",
+  "stream": "pure_rl",
+  "batch": 3,
+  "category": "measured-brake-envelope → physically-derived approach-speed prior (integrated)",
+  "created_utc": "2026-07-01T02:32:05Z",
+  "worktree_path": "<repo-root>/autoresearch_round5a/worktrees/pure_rl/B3-E1",
+  "source_iteration": "<repo-root>/autoresearch_round5a/brainstormer/pure_rl/batch_3/iteration_1.md",
+  "reopened_from": null,
+  "1_id_category": "pure_rl-B3 — System-ID the frozen loco's absorbable decel a_meas (off-policy sinusoidal-excitation, no checkpoint touch), derive an enter-slow v_enter=√(2·a_meas·(range−latency)) threshold via the stopping-distance decomposition, add a reward prior penalizing commanded speed > m·v_enter at short LiDAR range; restore-continuation from B0, train δ=0.04 ~15M; sweep the single safety-margin multiplier m∈{1.0,1.5,2.0} against the never-run matched 3-seed m=0.0 null; fall-aware 4-part falsifier",
+  "2_motivation": "B2 already handed me the mechanism — the frozen loco absorbs the brake before any geometric cap engages, median 0.42 m/s² sustained, never the ~2.3 needed to stop in the 0.5m gate. B2's cap never bound because it was a geometric proxy, not the loco's real physics. That's the anomaly I refuse to file away: the whole round has been assuming a borrowed a_max of 1.64 that is simply wrong. For me this comes down to caring about WHY it fails — and here the 'why' is a measurable number about the frozen controller nobody has actually measured. So the experiment IS the measurement: turn B2's observational ~0.42 into a system-ID'd number and let physics, not a hand-tuned scalar, set the enter-slow threshold.\n\nSCOPE DECISION (kkanbu verbatim): \"(ii) INTEGRATED — but staged so the diagnostic is the load-bearing first act. The system-ID runs first (off-policy, no training) and produces the measured decel a_meas; that number is reported as a standalone deliverable that ALSO calibrates the siblings (d06-B3, d11-B4, privileged_rl-B3). Then the enter-slow prior derived from stopping-distance decomposition is applied and eval'd. The ONE swept axis is a SAFETY-MARGIN MULTIPLIER m on the derived threshold — NOT a free scalar. The threshold distance itself is physically fixed by a_meas; m only scales how conservatively I honour it, so attribution stays clean and I'm sweeping one number.\" i.e. B3 is a single INTEGRATED slot: measure → derive → apply → eval, with the measurement as the load-bearing first deliverable (it also denoises the round's ~1.64 m/s² assumption for the siblings). The single swept axis is the safety-margin multiplier m, NOT a free approach-speed scalar (the threshold distance is physically pinned by a_meas).\n\nWHY B3 differs from B2: B2 capped commanded DECEL (a rate the loco just absorbs) — this caps commanded SPEED entering the gate, derived from the loco's real stopping distance, so the policy arrives already slow enough that the achievable 0.5 m/s² CAN stop it. It respects the brake ceiling instead of fighting it.\n\n§5-LEGALITY CLEARANCE (kkanbu, CARRY VERBATIM): (#2 loco frozen) the sinusoidal system-ID is a PURE MEASUREMENT — it commands + observes the frozen loco off-policy with NO gradients / NO fine-tuning / NO checkpoint writes (\"Reading a black box's response is not touching it\"). The loco stays read-only/frozen. (#8 no curriculum) a_meas is measured ONCE up front and frozen; v_enter is a fixed function of range with no step-dependence; m is a per-run constant (NOT ramped/scheduled); training density pinned at δ=0.04 throughout, with room size, obstacle params, reward weights, goal distribution all held constant across steps → a FIXED shaping prior, NOT curriculum. Immutables self-check passed all 8 §5 immutables.",
+  "3_description": "System-ID — off-policy, command the frozen loco high-level body-velocity/yaw with sinusoidal-excitation sweeps plus cruise→max-brake steps (from ~1.49 m/s cruise), capture realized velocity, least-squares fit the first-order decel response to get a_meas (expect ~0.5–0.8, converging on B2's 0.42 median). Touches no checkpoint. (b) Derive threshold — stopping_distance = free-running (sensor/processor latency × v) + v²/(2·a_meas). Invert to get the approach speed the nav must be at by a given closest-beam range: v_enter = sqrt(2·a_meas·(range − latency_term)). (c) Prior — a shaping term that penalizes commanded forward speed exceeding m·v_enter at short LiDAR range, restore-continuation from the pure_rl B0 014959 checkpoint, train δ=0.04, ~15M steps, everything else frozen at B0 recipe. WHY it bites where B2's cap did not: B2 capped commanded DECEL (a rate the loco just absorbs) — this caps commanded SPEED entering the gate, derived from the loco's real stopping distance, so the policy arrives already slow enough that the achievable 0.5 m/s² CAN stop it. It respects the brake ceiling instead of fighting it. Swept axis: m ∈ {1.0, 1.5, 2.0}. Null arm: matched 3-seed m=0.0 (prior off, term present, zero coefficient) — the never-run k=0.0 control for clean attribution.\n\nNull arm / staging (iter 2, confirmed): m=0.0 = enter-slow term present with zero coefficient → reduces EXACTLY to the B0 recipe (no code-path difference beyond the multiplier). 1+2 seed staging: m-pilot on seed 1, then carry the winning m PLUS the m=0.0 null forward to seeds 2+3.\n\nSINGLE swept axis: the safety-margin multiplier m ∈ {1.0, 1.5, 2.0} (the threshold DISTANCE is physically pinned by measured a_meas; m only scales conservativeness — clean one-axis attribution). Control: the never-run matched 3-seed m=0.0 null.\n\nIMMUTABLES (must honor at build/run): train ONLY at density δ=0.04, canonical v5_clean; outputs under ../autoresearch_outputs_round5a (NEVER inside the worktree); loco checkpoint stays read-only/frozen (system-ID is pure off-policy measurement, no gradients / no fine-tuning / no checkpoint writes); core MLP (512,256,128) immutable; env = Go1NavigationForestEnvV5 restore-continuation from B0 014959; no curriculum (a_meas measured once + frozen, v_enter fixed function of range, m per-run constant); never edit program.md / project.yaml / ADRs.",
+  "4_expected_result": "δ0.16 is where this should move — the crash-through-clutter band (69 anchor). I expect δ0.16 +4 to +8pp with the brake-induced falls at δ0.16 dropping from B2's ~4.3% back toward baseline, because arriving slow means the achievable decel actually stops the robot rather than tipping it. δ0.12 should hold (no window-slide this time, since the margin is physically derived not tuned to buy one band), and δ0.01–0.08 should be untouched because the prior only fires at short range / high approach speed, which is rare in open field. Composite modestly up from 83.0, driven almost entirely by the high-density tail. (Anchor 83.0, per-density 100/100/96/87/69/73.)",
+  "expected_falsification": "The hypothesis that a physically-derived enter-slow prior induces a genuine density-invariant lift on stream pure_rl is FALSIFIED if δ0.16 success does not rise ≥+4pp — OR if that rise comes WITH a δ0.12 giveback, OR with any δ0.01–0.08 regression, OR if the giveback merely migrates into FALLS rather than collisions (checked in the fall-rate, not just collision-rate).",
+  "anchor_reference": null,
+  "5_actual_result": null,
+  "6_analysis": null,
+  "7_gap_and_future": null,
+  "status": "running",
+  "reanalysis_progress": null,
+  "job_ids": [
+    "64697301",
+    "64697302",
+    "64697303",
+    "64697304",
+    "64697305",
+    "64697306",
+    "64697307",
+    "64697308",
+    "64697309",
+    "64703873",
+    "64703874",
+    "64703875",
+    "64703876",
+    "64703877",
+    "64703878",
+    "64703879",
+    "64703880",
+    "64703881",
+    "64720325",
+    "64720326",
+    "64720328",
+    "64720330",
+    "64720331",
+    "64720332",
+    "64720334",
+    "64720336",
+    "64720604",
+    "64721512",
+    "64721513",
+    "64721514",
+    "64721515",
+    "64721516",
+    "64721517",
+    "64721518",
+    "64721519"
+  ],
+  "logs": {},
+  "scripts_path": {
+    "data_gen": "<repo-root>/autoresearch_round5a/worktrees/pure_rl/B3-E1/scripts/00_sysid.sh",
+    "train": "<repo-root>/autoresearch_round5a/worktrees/pure_rl/B3-E1/scripts/01_train.sh",
+    "eval": "<repo-root>/autoresearch_round5a/worktrees/pure_rl/B3-E1/scripts/02_eval.sh",
+    "submit": "<repo-root>/autoresearch_round5a/worktrees/pure_rl/B3-E1/scripts/submit.sh",
+    "submit_seeds_2_3": "<repo-root>/autoresearch_round5a/worktrees/pure_rl/B3-E1/scripts/submit_seeds_2_3.sh"
+  },
+  "output_paths": {
+    "training": "<outputs-root-5a>/pure_rl/B3/training",
+    "eval": "<outputs-root-5a>/pure_rl/B3/eval",
+    "logs": "<outputs-root-5a>/pure_rl/B3/logs",
+    "sysid": "<outputs-root-5a>/pure_rl/B3/sysid"
+  },
+  "build_commit": "a2e02546d005c074ec341d4a700471cd2d8e2331",
+  "build_notes": [
+    "New off-policy system-ID module src/navigation/system_id/measure_brake_envelope.py: measures frozen loco absorbable decel a_meas (cruise->max-brake, least-squares sustained slope, median over 3 cruise levels x 64 seeds, open-field intensity=0); NO gradients/fine-tuning/checkpoint writes (loco read-only, §5 #2). Writes sysid/a_meas.json (also calibrates d06-B3/d11-B4/privileged_rl-B3).",
+    "New reward term _reward_enter_slow in go1_navigation_forest_env_v5.py: penalizes commanded fwd speed > m*v_enter, v_enter=sqrt(2*a_meas*max(range-d_latency,0)), range=nearest obstacle-surface dist (same source as _cost_boundary). Returns non-negative excess; scales.enter_slow=-0.5 carries sign; margin_m==0.0 -> term exactly 0 -> reduces EXACTLY to B0.",
+    "SINGLE swept axis = safety-margin multiplier m (R5_ENTER_SLOW_M); seed-1 pilot over {0.0(null==B0),1.0,1.5,2.0}. submit.sh chains sysid->{train->eval} per m; submit_seeds_2_3.sh <winning_m> carries winner+0.0 null to seeds 2,3 (reuses a_meas.json).",
+    "Frozen at B0 ACTUAL recipe (optuna best_params + restore 014959@4.03e8), matching B2 null. num_timesteps=5e8 (B0 recipe value); card's '~15M steps' is loose brainstormer language, not the frozen recipe — matched B2 for clean attribution. FLAGGED.",
+    "TBD/builder-chosen (card silent, NOT the swept axis): enter_slow coefficient -0.5 (matched to boundary proximity-penalty, nearest sibling); d_latency 0.1 m (~one perception cycle at cruise). Overridable via R5_ENTER_SLOW_SCALE / R5_ENTER_SLOW_D_LATENCY. a_meas is MEASURED (from sysid), never guessed — 01_train.sh hard-fails if a_meas.json absent.",
+    "Eval config set density-only (circle_radii/room_sizes/shape_configs=[]) + inert enter_slow=0.0 / margin_m=0.0 keys so eval env step() does not KeyError. Unified main.py evaluate path, per-stream pure_rl eval config, XLA determinism flags.",
+    "GPU nvidia_h200 (fast tier available, matches B2 for timing comparability). Smoke-tested: config load, _reward_enter_slow fires only short-range/high-speed & m=0->0, _open_field_config transform, imports, _fit_sustained_decel recovers a=0.6 exactly + rejects terminated/non-moving trials. Full sysid GPU rollout not CPU-testable (Orbax loco ckpt CPU-load limitation; reuses proven Trainer env path)."
+  ],
+  "review_notes": [
+    {
+      "utc": "2026-07-01T02:57:32Z",
+      "verdict": "PASS",
+      "model": "opus",
+      "summary": "System-ID is a legal pure off-policy measurement (no grad/optim/ckpt-write, save_checkpoint_path=None); a_meas measured from a_meas.json not guessed (no 1.64 in training path); m=0 reduces exactly to B0 via where-gated single code path; only m swept, num_timesteps=5e8 (real B0 recipe); immutables + SLURM + smoke evidence all clean.",
+      "handoff": "<repo-root>/autoresearch_round5a/worktrees/pure_rl/B3-E1/notes/handoff_code_reviewer.md"
+    }
+  ],
+  "debug_notes": [
+    {
+      "utc": "2026-07-01T12:45:45Z",
+      "attempt": 1,
+      "class": "INFRA",
+      "tried": "Prepended $(pwd)/src/navigation to PYTHONPATH in scripts/00_sysid.sh (kept $(pwd)/src for the navigation.* package imports), mirroring the d11-B4 probe fix (commit 71051206). No src/ code touched; 01_train.sh/02_eval.sh left as-is (they run main.py as a script, so src/navigation is already on sys.path[0]).",
+      "failed_because": "sysid job 64697301 exited 1 in ~5s: ModuleNotFoundError: No module named 'envs' at trainer.py:24 (bare `import envs`), reached via measure_brake_envelope.py:49 `from navigation.training.trainer import Trainer`. 00_sysid.sh runs `python -m navigation.system_id.measure_brake_envelope` with only src on PYTHONPATH; under -m the top package is `navigation` (src/navigation) so trainer.py's bare `import envs` (=src/navigation/envs) was unresolvable. Reproduced: `find_spec('envs')` is None under src-only, resolves under src/navigation:src; `import navigation.training.trainer` then imports cleanly. The 4 downstream train arms (64697302/04/06/08) went DependencyNeverSatisfied (afterok on the dead sysid).",
+      "next_suggestion": "If the resubmitted sysid still fails, the next cause is DIFFERENT (import path is fixed and verified). Check the a_meas least-squares fit / Orbax loco restore on the H200 GPU path (not CPU-testable at build time). Do NOT edit the shared trainer.py/evaluator.py/envs or re-touch 01_train.sh/02_eval.sh — they run main.py as a script and are unaffected by this class of bug."
+    },
+    {
+      "utc": "2026-07-02T03:56:03Z",
+      "attempt": 2,
+      "class": "INFRA",
+      "tried": "Ported the canonical std_eps restore shim into this lite worktree: new src/navigation/training/restore_compat.py (normalizer-only half of main-tree 51010aa79d) + install_normalizer_restore_compat() call at trainer.py import (after the navigation imports, before EPSILON). Did NOT port privileged_rl-B3's install_privileged_critic_expansion (pure_rl has no widened critic/privileged_state). scancel'd the 4 DependencyNeverSatisfied evals and resubmitted the 4 train->eval m-arm chains directly, reusing the existing sysid a_meas.json (a_meas=6.351) so sysid was NOT re-run.",
+      "failed_because": "sysid 64703873 COMPLETED, but all 4 m-arm trains (64703874/76/78/80) FAILED in ~46s at training start with TypeError: RunningStatisticsState.__init__() got an unexpected keyword argument 'std_eps'. The pure_rl B0 anchor (restore source 000125798400) was serialized by an older brax whose obs-normalizer RunningStatisticsState carried a std_eps field the pinned brax dropped; ppo.train's restore_checkpoint_path -> brax.training.checkpoint.load's RunningStatisticsState(**target[0]) splat rejects it. This lite worktree's trainer.py lacked the restore_compat shim that privileged_rl-B3/d10/d11 carry. Their evals went DependencyNeverSatisfied (afterok on the dead trains).",
+      "next_suggestion": "Shim verified at module level (std_eps dropped losslessly; legacy UInt64 count {hi,lo}=5 collapsed to float32 scalar 5.0). If a resubmitted train fails again it is a DIFFERENT cause. NOTE for the analyzer, NOT a debugger fix: a_meas=6.351 m/s^2 is far above the builder's expected 0.5-0.8 (B2 obs 0.42) and the per-cruise medians climb 4.41->5.65->9.83 with cruise speed (0.70->1.00) -- the sysid fit likely captured the initial hard-brake transient, not the sustained absorbable decel. v_enter scales with sqrt(a_meas), so the enter-slow threshold is ~3.9x looser than intended; the analyzer should inspect a_meas.json per-cruise medians before trusting the m-sweep verdict. This is a measurement/design concern outside the debugger's scope (sysid is read-only and card parts 1-4 are locked)."
+    },
+    {
+      "utc": "2026-07-02T04:44:01Z",
+      "attempt": 3,
+      "class": "INFRA",
+      "tried": "MEASUREMENT-CORRECTNESS fix of the a_meas ESTIMATOR only (post-processing; the frozen-loco rollout data collection is untouched/read-only). Rewrote _fit_sustained_decel in src/navigation/system_id/measure_brake_envelope.py: instead of a single least-squares slope over the WHOLE [0.15, 0.90*cruise] window from the brake command (which is dominated by the initial hard-brake transient), it now EXCLUDES the first transient_skip_s=0.25s post-command and estimates the SUSTAINED decel over the steady moving segment via a robust MEDIAN of per-step decelerations (lstsq slope over the same segment reported as a cross-check). Added: raw brake traces persisted to sysid/brake_traces.npz + per-cruise brake_curve_median_speed samples inline in a_meas.json + BOTH old (a_meas_old_transient) and corrected (a_meas) recorded so old-vs-new is auditable + a null-guard (sysid exits 1 if the corrected estimator finds no valid trials, so afterok train arms cannot consume a null). Validated on synthetic two-phase traces: corrected recovers 0.412-0.418 CRUISE-INVARIANTLY for a true sustained 0.42 (vs old full-window lstsq that drifts up), and recovers pure constant-decel exactly (0.600/0.420 -- no regression on the builder's smoke test). scancel'd the 8 pending attempt-2 chain jobs (trains 64720325/28/31/34 + evals 64720326/30/32/36; all still PENDING, NO compute wasted), re-ran sysid (64720604) with the fixed estimator, and resubmitted the 4 m-arm chains (trains 64721512/14/16/18 + evals 64721513/15/17/19) gated afterok on 64720604 so they consume the CORRECTED a_meas.",
+      "failed_because": "NOT a crash -- the orchestrator halted the sweep on attempt-2's own flag. The prior estimator's a_meas=6.351 m/s^2 with per-cruise medians CLIMBING 4.41->5.65->9.83 as cruise 0.70->1.00 is the signature of a least-squares fit contaminated by the initial hard-brake TRANSIENT (the first ~1-2 control steps of steep velocity drop), not the SUSTAINED absorbable decel over the braking distance. The round's empirical loco values are ~0.42-0.8 (pure_rl-B2 median strong-brake 0.42). Since the card physics v_enter=sqrt(2*a_meas*(range-latency)) needs the SUSTAINED decel, a transient-peak a_meas made v_enter ~sqrt(6.35/0.42)~3.9x too loose -> all m-arms {1.0,1.5,2.0} would barely bind and the sweep would read 'prior inert' for the WRONG reason (miscalibration, not mechanism) -- exactly the falsified-for-wrong-reason failure this round guards against.",
+      "next_suggestion": "The corrected numeric a_meas (+ corrected per-cruise medians + old value 6.351 preserved as a_meas_old_transient) is emitted to sysid/a_meas.json by the relaunched sysid 64720604 (still queued behind the account's own running jobs at write time -- queue latency, not a code issue). ANALYZER / next debugger: read a_meas.json's 'a_meas' (corrected, sustained), 'a_meas_old_transient', 'a_meas_per_cruise_level' (now carries median_a_meas + median_a_meas_old_transient + brake_curve_median_speed) and load sysid/brake_traces.npz to SEE the brake shape. Expect corrected in ~0.4-0.9 (B2 0.42-0.8); if it lands materially different, that is a REAL property of the frozen loco's hard cruise->0 response (do not force it) -- the brake_curve samples + npz are the evidence to reason from. If the corrected estimator instead found no valid steady segment, sysid exits 1, the train arms are auto-skipped, and a_meas.json['a_meas'] is null (with traces still written): that means the loco stops entirely within the transient (no separable sustained regime) and the enter-slow physics needs the design revisited (card parts 1-4 locked -> flag to brainstormer, not a debugger fix). DO NOT re-add the transient-included full-window lstsq as the primary. DO NOT touch the rollout/loco (read-only). The std_eps shim (attempt 2) and PYTHONPATH fix (attempt 1) remain in place."
+    }
+  ],
+  "advisor_consults": [],
+  "reopen_candidate": false
+}

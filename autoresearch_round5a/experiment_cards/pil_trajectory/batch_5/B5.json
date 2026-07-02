@@ -1,0 +1,61 @@
+{
+  "id": "pil_trajectory-B5",
+  "stream": "pil_trajectory",
+  "batch": 5,
+  "category": "supervision-target relabel (clearance-derived), with a decoupled velocity-stage diagnostic ceiling",
+  "created_utc": "2026-07-02T13:15:16Z",
+  "worktree_path": "<repo-root>/autoresearch_round5a/worktrees/pil_trajectory/B5-E1",
+  "source_iteration": "<repo-root>/autoresearch_round5a/brainstormer/pil_trajectory/batch_5/report.md",
+  "reopened_from": null,
+  "1_id_category": "pil_trajectory-B5 \u2014 Swap the B3 nudge-head's arbitrary expert-lateral target for a Naive-Valley-Path clearance-optimal relabel (derived map-free from the 64-beam ring, 88%-learnable), keeping BC/MSE + frozen core/gate/\u03b4max; arms {A0 expert-label control, A1 clearance-relabel (shippable), A2 inference-time velocity-aware reroute (diagnostic-ceiling only)}; decouple label-vs-structural-ceiling via frac_sensed_but_committed @ d0.12/d0.16.",
+  "2_motivation": "B4 was decisive in exactly the way I like \u2014 it didn't just fail, it told me *why*: the defect is the label, not the loss weighting. Expert-lateral \u03b4 is only 19% recoverable from the head's own input and agrees with the open side at chance (50.8%), while a ring-clearance target is 88% recoverable from the identical input. That's a learnability gap I can't explain away within my framework, so it's the trigger to act. But I refuse to conflate learnability with competence \u2014 an 88%-learnable target being fit cleanly is not the same as the closed loop acquiring the missing brake/reroute. And RPP/DWPP raise a sharper worry I have to take seriously: the brake may structurally live in the velocity stage, so a lateral-only nudge could be geometrically incapable of expressing it regardless of how good the label is. The whole point of this slot is to *decouple* those two failure modes rather than file them together.",
+  "3_description": "(a) TARGET \u2014 Naive-Valley-Path on the canonical 64-beam ring: \"Per horizon step, take the 64-beam LIDAR, identify candidate gaps (contiguous beams above a clearance threshold), select the widest gap = the valley, and take the max-min-clearance heading as the valley direction. Project that heading against the frozen core-MLP committed near-field waypoint to get the signed lateral margin, then define \u03b4_target as the bounded lateral offset (clipped to the existing \u03b4max) that moves the waypoint toward the valley centerline \u2014 i.e. the offset that maximizes the minimum clearance margin along that segment. It's a deterministic geometric function of existing LIDAR + horizon-10 waypoints; scale and objective untouched.\"\n\n(b) ARMS: \"{A0 = expert-label control = exact B3 nudge recipe; A1 = clearance-relabel target (identical head, gate, \u03b4max, only the supervision target swapped); A2 (diagnostic, non-shipped) = inference-time clearance-regulated velocity/lookahead reroute in the pure-pursuit stage on the frozen relabeled student, in the class of B2}.\" A1 is the shippable deliverable (evaluated on the immutable eval path); A2 is the diagnostic-ceiling upper bound only.\n\n(c) FROZEN: \"core MLP (512,256,128), the sensed-conflict gate, \u03b4max, lookahead_index, trajectory_scale=5.0, and the B0/B3 recipe otherwise. The ONLY thing that varies between A0 and A1 is the target definition \u2014 that's my clean control.\"\n\n(d) DECOUPLER: \"reuse tools/supervision_target_diagnostics.py, read frac_sensed_but_committed at d0.12 and d0.16, pre-registered as the discriminator. If A1 fits the target but frac_sensed_but_committed stays pinned at 1.0, that's the structural-ceiling signature; if A2 (velocity-stage) is the only arm that unpins it, the ceiling lives in the velocity stage exactly as RPP/DWPP predict.\"\n\nDecoupler logic: A1 drops sensed-committed \u2192 label was the whole defect (relabel wins, shippable). A2 needed AND sensed-committed only drops with A2 \u2192 the brake is structurally in the velocity stage \u2192 future work must move up-plan (velocity conversion / unfreeze core).\n\nB4 basis: the expert-lateral label is arbitrary w.r.t. clearance (ring-clearance target 88% recoverable from identical input, kNN R\u00b2=0.875, but expert corrects toward open side only 50.8% = chance); sensed-but-committed=1.0 invariant.\n\nImmutables self-check (kkanbu, verbatim): kkanbu confirmed the three slot-framing constraints verbatim: (i) DERIVED target from canonical data \u2014 legal under immutable #5; (ii) changes the TARGET only, keeps BC/MSE \u2014 no new loss term; (iii) A2 velocity-aware reroute is a DIAGNOSTIC-CEILING upper bound, strictly separated from the shippable A1 deliverable.",
+  "4_expected_result": "the metric I care about is out-of-distribution composite on the dense tier \u2014 d0.12 and d0.16 ... Against this stream's own anchor of 63.39, I expect A1 (relabel) to move the dense-tier composite meaningfully upward \u2014 my working target is to close a good fraction of the gap toward the B3 nudge baseline of 78.48, call it a several-point nudge over own-stream anchor, concentrated in d0.16 where the sensed-but-not-committed failures bite hardest. A0 (control) is the no-relabel single-density baseline and should stay flat at anchor \u2014 it exists precisely to strip the 'it just saw enough variety' explanation ... A2 (diagnostic reroute) is the inference-time velocity-aware upper bound ... if A1 gets close to A2 on the dense tier I know the relabel is doing the mechanistic work; a large A2\u2013A1 gap tells me the competence isn't in the policy yet. What matters to me isn't just that the number moves \u2014 it's that I can explain the movement in terms of frac_sensed_but_committed, otherwise it isn't a real result.",
+  "expected_falsification": "Hypothesis H \u2014 that the clearance-relabel target induces the sensed-then-committed invariant on stream pil_trajectory \u2014 is FALSIFIED if frac_sensed_but_committed on the dense tier (d0.12/d0.16) does not move by at least \u0394 above A0 in the A1 arm (and symmetrically, is falsified as a genuine training-side effect if it moves in A1 without A2 confirming an accessible ceiling), pre-registered two-sided.",
+  "anchor_reference": null,
+  "5_actual_result": null,
+  "6_analysis": null,
+  "7_gap_and_future": null,
+  "status": "running",
+  "reanalysis_progress": null,
+  "job_ids": [
+    "64728329-35 (seed-1: label_diag+A0+A1-shippable+A2-diagnostic)"
+  ],
+  "logs": {},
+  "scripts_path": {
+    "data_gen": null,
+    "train": "<repo-root>/autoresearch_round5a/worktrees/pil_trajectory/B5-E1/scripts/01_train.sh",
+    "eval": "<repo-root>/autoresearch_round5a/worktrees/pil_trajectory/B5-E1/scripts/02_eval.sh",
+    "submit": "<repo-root>/autoresearch_round5a/worktrees/pil_trajectory/B5-E1/scripts/submit.sh"
+  },
+  "output_paths": {
+    "training": "<outputs-root-5a>/pil_trajectory/B5/training",
+    "eval": "<outputs-root-5a>/pil_trajectory/B5/eval",
+    "logs": "<outputs-root-5a>/pil_trajectory/B5/logs"
+  },
+  "build_commit": "27598c515459f226aea98b79c974ba5c98ccf54d",
+  "build_notes": [
+    "Forked from lite (no nudge machinery); ported B4's B3+focal files byte-identical (student_policy_network Nudged classes, utils/load_checkpoint nudge branch, evaluation/collision_coverage_split, imitation/forest/train_nudge_trajectory); focal-gamma PINNED to 0 in all scripts == exact B3 recipe (B4-proved bit-equivalent).",
+    "THE LEVER (target swap, NO new loss): added --target {expert(A0),clearance(A1)} to train_nudge_trajectory.py; only the lat_diff target term branches, BC/MSE + danger gate + delta_max + lookahead + frozen B0 core all unchanged.",
+    "A1 clearance target = new module-level valley_lateral_target(lidar, core_x): Naive-Valley-Path / VFH windowed-min-clearance argmax over the forward arc -> valley heading -> lateral at the frozen-core reach. DETERMINISTIC GEOMETRIC fn of the canonical 64-beam ring + core plan; does NOT read the expert trajectory, calls NO simulator, collects NO new data (legal under \u00a75 immutable #5).",
+    "Clearance geometry knobs NOT card-specified -> documented defaults recorded in best_info.json: robot_halfwidth_beams=2, arc_beams=16 (\u00b190\u00b0), max_angle_deg=60.",
+    "A2 = DIAGNOSTIC-CEILING ONLY (never shipped): inference-time clearance-regulated velocity/lookahead reroute (class of B2) on the FROZEN A1 checkpoint via new clearance_regulated_trajectory_to_velocity_jit + a load_checkpoint branch gated by trajectory_config.clearance_regulated (default False -> A0/A1 byte-identical to B3). Uses V5-correct ring polarity (0=close); legacy use_lidar_safety path NOT reused (V5-wrong obs[5:69]+inverted).",
+    "A1/A2 separation is structural: distinct config eval_relabel_b5_a2.py, output dir tagged arm_A2_diagnostic, SUB_DIR _A2_DIAGNOSTIC_. A2 composite must never be reported as the A1 improvement.",
+    "Load-bearing decoupler frac_sensed_but_committed @ d0.12/0.16 = collision_coverage_split.py per arm in 02_eval.sh (card named supervision_target_diagnostics.py, but that tool is a TRAINING-DATA label-learnability diagnostic -> wired as 00_label_diag.sh once; both provided, collision-split is the eval falsifier readout).",
+    "Structural GPU/timing per B4-proven: train h200 4h (head-only ~0.3-0.5h); eval h200 10h cap (6-density + det flags ~6-7h); label_diag p100 2h (CPU-bound). Determinism flags ON in eval for cross-arm attribution.",
+    "Dataset = data/imitation/forest/v5_clean_trajectory_v2.hdf5 (the B4 file); delta=0.04 baked in (no flag). B0 core = <user> shared bc_trajectory_training_20260606_154503/best.",
+    "Smoke test scratchpad/smoketest_build.py PASSED (CPU): valley target points to the open gap (left->+y, right->-y), both supervision modes finite, A2 brakes vx (0.125 close vs 0.75 open); all 5 scripts pass bash -n; both eval configs + load_checkpoint import clean."
+  ],
+  "review_notes": [
+    {
+      "utc": "2026-07-02T13:39:42Z",
+      "verdict": "PASS",
+      "model": "opus",
+      "summary": "Single-lever relabel: A1 valley_lateral_target is a pure geometric fn of the canonical ring + frozen-core reach (no traj_b/sim/new data), objective is a pure TARGET swap with focal-gamma 0 making A0 bit-equiv to B3, A1/A2 structurally separated (clearance_regulated default-OFF + separate config/dir/tag), decoupler frac_sensed_but_committed wired per-arm via collision_coverage_split.py; all immutables + SLURM + worktree gotchas clean.",
+      "handoff": "<repo-root>/autoresearch_round5a/worktrees/pil_trajectory/B5-E1/notes/handoff_code_reviewer.md"
+    }
+  ],
+  "debug_notes": [],
+  "advisor_consults": [],
+  "reopen_candidate": false
+}

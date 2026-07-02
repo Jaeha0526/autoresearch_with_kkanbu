@@ -1,0 +1,22 @@
+# IQL LR Experiment: 1e-4 constant
+algorithm: iql
+experiment_name: lr_experiment
+
+# Training
+num_steps: 600000
+batch_size: 256
+learning_rate: 0.0001
+lr_schedule: constant
+warmup_steps: 0
+
+# IQL defaults
+expectile: 0.7
+temperature: 3.0
+discount: 0.99
+
+# Early stopping
+patience: 50
+eval_frequency: 10000
+
+# Reward
+reward_type: path_following

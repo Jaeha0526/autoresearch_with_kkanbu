@@ -1,0 +1,31 @@
+# PIL Control LR Experiment: ReduceLROnPlateau - Adaptive decay
+# Config: lr=3e-3, reduce_on_plateau, patience=10, factor=0.7
+# Rationale: Adaptive LR reduction when validation loss plateaus
+
+num_steps: 600000
+batch_size: 1024
+learning_rate: 0.003       # 3e-3 initial
+
+# LR schedule - ReduceLROnPlateau (adaptive, gentler reduction)
+lr_schedule: "reduce_on_plateau"
+warmup_steps: 1000         # Gradual ramp to peak LR
+plateau_factor: 0.7        # Multiply LR by 0.7 when reducing
+plateau_patience: 10       # Reduce after 10 evaluations without improvement
+min_lr_ratio: 0.01         # Stop reducing when LR reaches 3e-5
+
+# Early stopping
+early_stopping: true
+patience: 20               # Stop after 20 evaluations without improvement
+min_improvement: 0.001
+
+# Network
+hidden_sizes: "512,256,128"
+
+# Output
+save_dir: "data/navigation/imitation/evaluation/forest/pil_control/lr_experiment"
+
+# Training settings
+validation_split: 0.001
+eval_frequency: 2000
+checkpoint_frequency: 20000
+seed: 42

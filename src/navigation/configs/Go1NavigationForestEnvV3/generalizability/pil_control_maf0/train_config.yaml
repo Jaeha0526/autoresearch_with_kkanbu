@@ -1,0 +1,31 @@
+# PIL Control MLP MAF0 (no attention, no action history) — cell ③ of the round5 2x2 ablation
+# (MAF=0.3 | MAF=0.0) x (no hist | Hist K=3). All four cells share identical
+# round5 hyperparameters and differ only in the dataset.
+# Compared to cell ① (plain PIL Control), this swaps the standard MAF=0.3 expert
+# for the MAF=0.0 expert that allows in-place rotation. Compared to cell ④
+# (pil_control_maf0_actionhist3), this drops the action-history augmentation.
+# Diagnostic value: isolates the pure effect of MAF0 on a non-attention MLP.
+
+dataset: experiment_for_paper/round4-V3-env/data/astar_demos_30x30_v3_maf0_with_positions.hdf5
+save_dir: experiment_for_paper/round5/pil_control_maf0/training
+
+# Architecture
+attention: false
+hidden_sizes: "512,256,128"
+
+# Training hyperparameters — IDENTICAL to other round5 PIL Control runs
+num_steps: 600000
+batch_size: 512
+learning_rate: 0.001
+lr_schedule: cosine
+warmup_steps: 3000
+min_lr_ratio: 0.01
+
+# Validation & early stopping
+validation_split: 0.1
+patience: 50
+min_improvement: 0.001
+eval_frequency: 500
+checkpoint_frequency: 5000
+
+seed: 42

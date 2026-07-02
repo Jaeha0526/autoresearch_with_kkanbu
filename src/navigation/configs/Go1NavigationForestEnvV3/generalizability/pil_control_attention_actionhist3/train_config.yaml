@@ -1,0 +1,32 @@
+# PIL Control Attention + ActionHist3 (no MAF0) — cell ②' of the round5 2x2x2 ablation
+# (MAF=0.3 | MAF=0.0) x (no hist | Hist K=3) x (MLP | Attention).
+# All cells share identical round5 hyperparameters and differ only in dataset + backbone.
+# Compared to cell ② (MLP + Hist3), this swaps the MLP backbone for LIDAR attention.
+# Diagnostic value: directly tests whether attention's spatial inductive bias defeats
+# the autoregressive shortcut on a UNIMODAL (MAF=0.3) expert — the cleanest possible
+# validation of the round5 conclusion without confound from MAF0's bimodality.
+
+dataset: experiment_for_paper/round5/data/astar_demos_30x30_v3_actionhist3.hdf5
+save_dir: experiment_for_paper/round5/pil_control_attention_actionhist3/training
+
+# Architecture
+attention: true
+action_history_k: 3
+hidden_sizes: "512,256,128"
+
+# Training hyperparameters — IDENTICAL to other round5 PIL Control runs
+num_steps: 600000
+batch_size: 512
+learning_rate: 0.001
+lr_schedule: cosine
+warmup_steps: 3000
+min_lr_ratio: 0.01
+
+# Validation & early stopping
+validation_split: 0.1
+patience: 50
+min_improvement: 0.001
+eval_frequency: 500
+checkpoint_frequency: 5000
+
+seed: 42

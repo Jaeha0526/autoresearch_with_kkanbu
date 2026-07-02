@@ -1,0 +1,32 @@
+# PIL Control MLP + ActionHist3 (no attention, no MAF0) — cell ② of the round5 2x2 ablation
+# (MAF=0.3 | MAF=0.0) x (no hist | Hist K=3). All four cells share identical
+# round5 hyperparameters and differ only in the dataset.
+# Compared to cell ① (plain PIL Control), this adds the K=3 action-history augmentation.
+# Compared to cell ④ (pil_control_maf0_actionhist3), this swaps MAF=0.0 back to MAF=0.3.
+# Diagnostic value: tests whether the MAF0 x Hist3 collapse seen in cell ④ can be
+# triggered by Hist3 alone on a unimodal (MAF=0.3) expert.
+
+dataset: experiment_for_paper/round5/data/astar_demos_30x30_v3_actionhist3.hdf5
+save_dir: experiment_for_paper/round5/pil_control_actionhist3/training
+
+# Architecture
+attention: false
+action_history_k: 3
+hidden_sizes: "512,256,128"
+
+# Training hyperparameters — IDENTICAL to other round5 PIL Control runs
+num_steps: 600000
+batch_size: 512
+learning_rate: 0.001
+lr_schedule: cosine
+warmup_steps: 3000
+min_lr_ratio: 0.01
+
+# Validation & early stopping
+validation_split: 0.1
+patience: 50
+min_improvement: 0.001
+eval_frequency: 500
+checkpoint_frequency: 5000
+
+seed: 42

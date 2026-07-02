@@ -1,0 +1,103 @@
+=== round5b batch-1 seed-1 submissions 2026-06-28T17:23:50Z ===
+
+----- pure_rl -----
+Submitted train (seed 1): 64644240
+Submitted eval  (seed 1): 64644241
+
+Job chain (seed 1):
+  train: 64644240
+  eval:  64644241
+
+Monitor with: squeue -u $USER
+
+----- privileged_rl -----
+Submitted train (seed 1): 64644242
+Submitted eval  (seed 1): 64644243
+
+Job chain (seed 1):
+  train: 64644242
+  eval:  64644243
+
+Monitor with: squeue -u $USER
+
+----- offline_rl -----
+Submitted train (seed 1): 64644244
+Submitted eval  (seed 1): 64644245
+
+Job chain (seed 1):
+  train: 64644244
+  eval:  64644245
+
+Monitor with: squeue -u $USER
+
+----- pil_control -----
+Submitted train (seed 1): 64644246
+Submitted eval  (seed 1): 64644247
+
+Job chain (seed 1):
+  train: 64644246
+  eval:  64644247
+
+Monitor with: squeue -u $USER
+
+----- pil_trajectory -----
+Submitted pil_trajectory-B1 seed-1 chain:
+  train (seed 1) = 64644248
+  eval  (seed 1) = 64644249  (afterok:64644248)
+
+----- d06 -----
+Submitted train (seed 1): 64644250
+Submitted eval  (seed 1): 64644251
+
+Job chain (seed 1): train=64644250 -> eval=64644251
+Monitor with: squeue -u $USER
+
+----- d07 -----
+Submitted train (seed 1): 64644252
+Submitted eval  (seed 1): 64644253
+
+Job chain (seed 1):
+  train: 64644252
+  eval:  64644253
+
+Monitor with: squeue -u $USER
+
+----- d08 -----
+Submitted train (seed 1): 64644254
+Submitted eval  (seed 1): 64644255
+
+Job chain (seed 1):
+  train: 64644254
+  eval:  64644255
+
+Monitor with: squeue -u $USER
+
+----- d09 -----
+Submitted train A seed 1: 64644256
+Submitted eval  A seed 1: 64644257 (after 64644256)
+Submitted train B seed 1: 64644258
+Submitted eval  B seed 1: 64644259 (after 64644258)
+
+Monitor with: squeue -u $USER
+
+----- d10 -----
+Submitted train (seed 1): 64644260
+Submitted eval  (seed 1): 64644261
+
+Job chain (seed 1):
+  train: 64644260
+  eval:  64644261
+
+Monitor with: squeue -u $USER
+
+----- d11 -----
+Submitted train (seed 1): 64644262
+Submitted eval  (seed 1): 64644263
+
+Job chain (seed 1):
+  train: 64644262
+  eval:  64644263
+
+Monitor with: squeue -u $USER
+
+=== done ===

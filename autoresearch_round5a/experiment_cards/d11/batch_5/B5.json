@@ -1,0 +1,66 @@
+{
+  "id": "d11-B5",
+  "stream": "d11",
+  "batch": 5,
+  "category": "Inference-only actuation-channel filter with a factorized anticipatory trigger \u2014 full-velocity (vy/vyaw + vx) CBF-QP reroute on the FROZEN d07-B1 armA champion, gated by a training-free conformal-calibrated inverse-TTC trigger; timing \u00d7 actuation factorized grid; carries B4's two-sided fall-guarded falsifier. Tuning-by-negation (\u00a712.7).",
+  "created_utc": "2026-07-02T10:46:15Z",
+  "worktree_path": "<repo-root>/autoresearch_round5a/worktrees/d11/B5-E1",
+  "source_iteration": "<repo-root>/autoresearch_round5a/brainstormer/d11/batch_5/iteration_1.md",
+  "reopened_from": null,
+  "1_id_category": "d11-B5 \u2014 Bolt a policy-side, inference-only full-velocity (vy/vyaw + vx) CBF-QP `u*=argmin\u2016u\u2212u_nom\u2016\u00b2 s.t. per-LIDAR-point barrier` onto the FROZEN d07-B1 champion, gated by a conformal-calibrated inverse-TTC anticipatory trigger (no new trained net \u2014 FIPER's RND dropped); sweep TIMING \u00d7 ACTUATION as a small grid to isolate anticipatory-timing gain from lateral-actuation gain; pass iff the paired min-clearance CDF shifts (adjudicated distinguishable, KS \u2265 ~0.111 floor) AND \u03b40.16 rises \u2265+4pp over 74.3 with NO \u03b40.12 give-back, NO \u03b40.01\u20130.08 regression, FLAT \u03b40.16 fall-rate. Evaluator untouched.",
+  "2_motivation": "B2 and B4 together nailed the mechanism \u2014 a density-invariant forward-speed blind spot producing brake-avoidable, heading-COMMITTED contacts, and a vx-cap provably changes how hard you hit, not whether (KS 0.073, CDFs indistinguishable). The unexploited DOF is lateral: vy/vyaw.",
+  "3_description": "full-velocity CBF-QP, u* = argmin \u2016u\u2212u_nom\u2016\u00b2 s.t. per-LIDAR-point barrier constraint over vy/vyaw AND vx, activated by the conformal-calibrated inverse-TTC trigger factorized into two knobs \u2014 a TIMING gain (how early the barrier engages, targeted at the 0.3\u20130.6 m band) and an ACTUATION gain (how much lateral authority the reroute is granted). Sweep timing \u00d7 actuation as a small grid so I can attribute any lift to the correct factor.\n\n--- How the trigger is computed TRAINING-FREE (kkanbu, verbatim ruling A) ---\nthe anticipatory trigger is a LIDAR-derived closing-geometry score \u2014 inverse-TTC = closing-speed/clearance over the short-range beams the champion already reads \u2014 with a conformal-calibrated scalar threshold set on existing successful rollouts (calibration, not training; that's a scalar, it's legal). I'll optionally add frozen-net action-sensitivity to a small LIDAR perturbation via extra forward passes of the frozen policy \u2014 no gradients, no new weights \u2014 as a second timing channel, but only if the geometric trigger alone can't reach the 0.3\u20130.6 m band. FIPER's RND OOD predictor and action-chunk-entropy were DROPPED: FIPER's RND OOD predictor is a NEW trained net \u2014 that crosses into a non-d11 paradigm and I drop it outright; the same goes for action-chunk-entropy, which needs an action distribution my deterministic dagger_student simply doesn't have.\n\n--- The reroute QP is a pure inference-time filter (kkanbu, verbatim ruling A) ---\nthe full-velocity CBF-QP is a pure inference-time projection onto the safe-velocity set, exactly like d07's cone filter, no training, no gradients into the frozen policy, policy-side wrapper only, never touching the six-density evaluator. Legal.\n\n--- The factorized-control arms ---\ntwo knobs swept as a small grid \u2014 (i) TIMING gain (how early the barrier engages; targeted to fire in the 0.3\u20130.6 m anticipatory band rather than B4's 0.29 m near-contact); (ii) ACTUATION gain (how much lateral vy/vyaw authority the reroute is granted). The grid isolates whether any lift comes from the anticipatory TIMING or the full-velocity ACTUATION (kkanbu's carry-forward flag), so a single combined win isn't over-read.\n\n--- Differentiation from d07-B4 (explicit) ---\nd07-B4 = closing-speed-triggered collision-cone projection-subtract filter (best cell 95.17). d11-B5 = a full-velocity CBF-QP projection onto the safe-velocity SET (opens vy/vyaw jointly, minimally invasive), gated by a policy-side training-free anticipatory predictor rather than a purely geometric TTC gate. Same frozen champion; different construct.\n\n--- Mechanism target (from d11-B4 part 7 + d11-B2 part 7) ---\nfire in the 0.3\u20130.6 m ANTICIPATORY band (vs B4's near-contact 0.29 m) AND reduce collisions \u2014 shift the min-clearance CDF, not just soften impact (adjudicated by tools/paired_min_clearance_cdf_intervention_adjudicator.py). The channel must change WHETHER, not just how hard: open vy/vyaw (the DOF B4's vx-cap left frozen) to re-route a heading-committed contact.",
+  "4_expected_result": "because the reroute now changes WHETHER (re-routing a committed heading, not just clamping vx), the paired min-clearance CDF should shift \u2014 adjudicated distinguishable \u2014 with \u03b40.16 lifting \u2265+4pp toward ~78+ vs the 74.3 tail, driven by the trigger firing in the anticipatory band rather than at 0.29 m near-contact. (Mechanism target adjudicated by `tools/paired_min_clearance_cdf_intervention_adjudicator.py`; composite bar = d07-B1 87.28 \u00b1 0.56.)",
+  "expected_falsification": "if the CDFs stay statistically indistinguishable (KS below the ~0.111 floor) and \u03b40.16 lift is <+4pp \u2014 or any \u03b40.12 give-back, \u03b40.01\u20130.08 regression, or a rise in \u03b40.16 fall-rate \u2014 then the frozen champion has already committed its heading before any legal LIDAR trigger can fire, and a policy-side reroute cannot recover it. (This carries B4's two-sided fall-guarded falsifier and adds the min-clearance-CDF-distinguishability clause.)",
+  "anchor_reference": "d07-B1",
+  "5_actual_result": null,
+  "6_analysis": null,
+  "7_gap_and_future": null,
+  "status": "running",
+  "reanalysis_progress": null,
+  "job_ids": [
+    "64727896-98 (seed-1: calibrate->7-arm grid eval->mechanism)"
+  ],
+  "logs": {},
+  "scripts_path": {
+    "data_gen": null,
+    "calibrate": "<repo-root>/autoresearch_round5a/worktrees/d11/B5-E1/scripts/00_calibrate.sh",
+    "train": null,
+    "eval": "<repo-root>/autoresearch_round5a/worktrees/d11/B5-E1/scripts/02_eval.sh",
+    "mechanism": "<repo-root>/autoresearch_round5a/worktrees/d11/B5-E1/scripts/03_mechanism.sh",
+    "submit": "<repo-root>/autoresearch_round5a/worktrees/d11/B5-E1/scripts/submit.sh",
+    "submit_seeds_2_3": "<repo-root>/autoresearch_round5a/worktrees/d11/B5-E1/scripts/submit_seeds_2_3.sh"
+  },
+  "output_paths": {
+    "training": "<outputs-root-5a>/d11/B5/training",
+    "eval": "<outputs-root-5a>/d11/B5/eval",
+    "logs": "<outputs-root-5a>/d11/B5/logs"
+  },
+  "build_commit": "592d48d0320840ea6272d6b4d95103b9502ed8a1",
+  "build_notes": [
+    "INFERENCE-ONLY: no train script. Policy under test = FROZEN d07-B1 armA champion (dagger_student, 75D, core MLP [512,256,128]); checkpoints outputs/d07/B1/training/seed_{1,2,3}/armA/best used bit-for-bit (no retraining/gradients/weight change). anchor = d07-B1 RAW (NOT d07-B3): eval runs raw champion + wrapper.",
+    "NEW src/navigation/control/cbf_qp_reroute.py: full-velocity CBF-QP. Projects u_nom onto the safe-velocity SET via per-LIDAR-point LINEAR barriers closing_i(u) <= ALPHA*max(range_m_i-STANDOFF,0), closing_i = vx*MAX_VX*cos_i + vy*MAX_VY*sin_i (vyaw carried in decision vector/box but has 0 instantaneous translational coupling -> stays ~nominal single-step). Solver = AMS iterative most-violated-constraint projection (20 sweeps) + box reprojection.",
+    "TRIGGER (training-free): inverse-TTC = max over engaged closing beams of closing_i(u_nom)/range_m_i, gated by SCALAR tau_ttc. Fire only above threshold -> open-space identity protects delta0.01-0.08. Engaged = closing AND range < d_engage (TIMING band).",
+    "CONFORMAL scalar (control/conformal_ttc_calibration.py): rolls out frozen champion (QP off), pools inv_ttc over SUCCESSFUL episodes (success = states.metrics['reward/goal_reached']>0, matches evaluator.py L480), tau_ttc = (1-alpha_conf) quantile. Calibration, NOT training (a scalar). Writes conformal_ttc_threshold.json; 02_eval.sh reads it into D11_QP_TTC_THRESH.",
+    "FEASIBILITY/FALLBACK (load-bearing): feasibility residual checked after AMS; if polytope INFEASIBLE -> ACTIVE brake-and-escape (vx->0 + lateral away from tightest beam), NEVER a silent u_nom pass. Per-channel decel/jerk clamps (0.08 fwd / 0.15 lat normalized, grounded a_max=6 m/s^2) bound commanded jerk -> FLAT delta0.16 fall-rate guard.",
+    "GRID = 7 arms/seed: cap_off (QP off, re-derives ~87.28/74.3 + paired-CDF control) + {vx_only,full} x d_engage{0.4,0.5,0.6}. TIMING axis = d_engage; ACTUATION axis = {off,vx_only,full} (card factorization). Isolation: TIMING = vary d_engage within actuation; ACTUATION = vx_only vs full at matched d_engage. tau_ttc FIXED across arms so TIMING isolates spatial band.",
+    "CARD-SILENT numbers (builder-chosen, grounded/flagged): grid points d_engage{0.4,0.5,0.6} = B4-precedent band inside the card's 0.3-0.6 target (card gave NO numeric grid). ALPHA=4.0/s (a_max/MAX_VX=6.0/1.5); D_STANDOFF=0.25m (=B4 c_min). TBD: alpha_conf=0.10 conformal target rate (card gave no rate); TAU_TTC_DEFAULT=1.5/s analytic fallback used only if calibration json absent. All overridable via D11_QP_* env vars.",
+    "POLICY-SIDE wrapper hooked at load_checkpoint.maybe_wrap_apply_fn (env-gated D11_QP_ENABLE, dagger_student/velocity only). Immutable evaluator (main.py evaluate/evaluator.py) UNCHANGED. Off-flag => byte-identical for all other paradigms/streams (smoke-verified: disabled default + wrong-arch passthrough).",
+    "Ported champion-inference infra from B4-E1 (fresh lite fork lacked it): dagger_student_network.py, load_checkpoint dagger_student branch (superset of lite base), d11/evaluation_config.py (retagged B5, semantics identical to d07). example_data symlink added (eval config uses relative loco path).",
+    "MECHANISM check wired (03_mechanism.sh, CPU): tools/paired_min_clearance_cdf_intervention_adjudicator.py (does the paired min-clearance CDF SHIFT = avoid, KS >= ~0.111 floor, vs B4's indistinguishable reshape) + tools/realized_impact_speed_at_contact_paired.py (softens companion), cap_off vs each QP arm, densities 0_12/0_16.",
+    "Smoke-tested CPU (scratchpad/smoketest_build.py, ALL PASS): full opens vy / vx_only freezes it / both reduce vx; open-space identity; batched==vmap; near-contact finite (feasibility path); env gating (disabled default, wrong-arch passthrough, champion wrapped); calibration module imports. Champion Orbax restore needs GPU (CPU-only shard failure not a bug) -- first GPU job (00_calibrate) is the real load test.",
+    "GPU nvidia_l40s (fast tier, live-free 2026-07-02; leaves h200 free, B4 precedent). eval --time 13h (7 arms ~9.8h @ ~1.4h/arm incl. QP overhead), calibrate --time 3h, mechanism CPU (expansion) 1h."
+  ],
+  "review_notes": [
+    {
+      "utc": "2026-07-02T11:10:32Z",
+      "verdict": "PASS",
+      "model": "opus",
+      "summary": "Inference-only CBF-QP reroute holds the \u00a75 line (no trained net/loss, FIPER RND absent, conformal quantile scalar + deterministic AMS projection); frozen d07-B1 armA RAW read bit-for-bit, evaluator untouched, real feasibility residual + active brake-escape fallback (no silent no-op), 7-arm TIMING\u00d7ACTUATION grid correct, l40s fast-tier + unified eval path clean.",
+      "handoff": "<repo-root>/autoresearch_round5a/worktrees/d11/B5-E1/notes/handoff_code_reviewer.md"
+    }
+  ],
+  "debug_notes": [],
+  "advisor_consults": [],
+  "reopen_candidate": false
+}

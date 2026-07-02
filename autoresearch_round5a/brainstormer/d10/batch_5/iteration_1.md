@@ -1,0 +1,38 @@
+# Iteration 1 — Stream `d10`, Batch 5
+
+## Prompt to kkanbu
+(verbatim — full context packed: websearch focus + rulings, d10-B4 mechanism, prior d10 cards, re-target champion d07-B3=92.43, the RESOLVED OPEN RISK from reading the DAgger buffer code, the §5 immutables block verbatim, and the d10 tailored question requesting a legality ruling + one proposal with all schema fields.)
+
+> You are designing ONE experiment slot for stream `d10` (tuning-within-constraint), batch 5. I am a context packer; you decide the slot, I record it. Below is the packed context, then the immutables you must design within, then the specific question.
+>
+> === SUMMARY_SO_FAR ===
+> [websearch focus] Elevated/mixed-density DAgger rollouts (δ0.12–0.16) are a §5 violation — RULED OUT. Only legal lever = Family A: prioritized / loss-weighted replay of the ALREADY-PRESENT δ=0.04 conflict tail via an existing PER-style scalar (α/β/temperature) over the DAgger buffer — no new loss/module/architecture. Family B (MPC-SafeGIL, ExAug) OFF the table. Mandated three-clause falsifier: (1) held-out-tail replication; (2) two-sided δ-band guard (δ0.16 up, no δ0.12 giveback, no δ0.01–0.08 regression); (3) net-safety fall mirror across collisions AND falls at matched conflict states.
+> [Mechanism, d10-B4 parts 6-7] Closed-loop success decided by ~0.18%-visited high-closing/low-clearance conflict TAIL (clearance<0.8m & closing>0.22 m/s). Correction-DEPTH (rounds 8→16→24) FALSIFIED 3-seed (rounds_16=88.48±2.44, ~3.95pp below champion): val_loss visitation-weighted over ~99.7% easy far-field DECOUPLES from composite (decided by ~0.18% tail); depth can't MANUFACTURE tail states at fixed δ=0.04; r24 erodes braking reflex. Falls ~0 (frozen ~9 m/s² controller never rescues-into-falls). Tool coverage_gap_clearance_closingspeed_histogram.py verifies tail visitation off the 0.18% floor.
+> [Prior d10] B1 entropy 84.80; B2 hard-gate 84.30; B3 inverse-TTC — all below anchor; reward knobs exhausted. B4 = DAgger DEPTH sweep above.
+> [Re-target] d10 re-targets champion d07-B3=92.43±0.69 (privileged-teacher→LIDAR-student DAgger); base = d07-B1 armA=87.28±0.56 (byte-identical recipe d10-B4 ported). d07-B4 has UNCONFIRMED single-seed 94.89/95.17; confirmed champion is d07-B3=92.43.
+>
+> === RESOLVED OPEN RISK (I read the champion DAgger buffer code) ===
+> Files: worktrees/d10/B4-E1/src/navigation/training/dagger_distill/{dagger_trainer.py, train_dagger.py}. Buffer sampled UNIFORMLY (bc_fit L248 `idx = jax.random.randint(bk,(batch_size,),0,n_tr)`); MSE objective L235 `jnp.mean((pred-lab_b)**2)` unweighted; eviction L345 FIFO recency-only. NO priority α / IS β / temperature / per-sample weight anywhere. `--knn-slots`/`--near-threshold` are NETWORK params, not sampling knobs. CONSEQUENCE: a priority exponent is NOT a pre-exposed knob — it means swapping uniform `jax.random.randint` for a weighted `jax.random.choice(p=w)` (or a per-sample weight in the MSE mean), no new loss term/module/architecture, core MLP untouched, all rollouts still δ=0.04. Buffer stores raw 75D obs + teacher labels, so both per-sample BC-loss priority and a geometric tail indicator (min LIDAR beam = clearance; closing speed) are computable from stored data.
+>
+> === IMMUTABLES BLOCK (program.md §5) ===
+> 1. Perception LIDAR only. 2. Locomotion frozen. 3. Environment fundamentals fixed. 4. Eval pipeline fixed (six-density [0.01,0.02,0.04,0.08,0.12,0.16], weights [1,1,1,1.5,2,2.5]/9.0). 5. Training-data scale fixed (~10k). 6. Core MLP (512,256,128) immutable. 7. Env=Go1NavigationForestEnvV5. 8. No curriculum — δ=0.04, room, obstacle params, reward weights, goal dist fixed across training steps; optimization-side schedules (LR/warmup/batch/entropy) permitted. Plus d10 tuning-by-negation: "No new losses, no new paradigms, no architectural changes. Network core immutable. Any other hyperparameter is fair."
+>
+> === QUESTION ===
+> FIRST rule on legality: is swapping uniform batch-index sampling → priority/importance-WEIGHTED draw over the same δ=0.04 buffer (no new loss term/module/architecture, core MLP untouched, rollouts δ=0.04) (a) a legal sampling-distribution/hyperparameter change under d10 tuning-by-negation, or (b) a new mechanism forcing rethink/skip? THEN, if (a): propose ONE experiment with fields category / motivation / concrete config (exact priority signal, swept scalar+grid, byte-fixed armA values, density-coverage-fixed control) / expected_outcome (vs 92.43 champion & 87.28 base) / expected_falsification (the three-clause falsifier) / anchor_reference (champion card_id). If (b): say so and propose `skipped` with reason or nearest legal alternative.
+
+## kkanbu response
+(verbatim; NOTE: response was truncated by the default 1024 max_tokens after the `concrete config` field — expected_outcome / expected_falsification / anchor_reference were not emitted this turn and were requested in iteration 2.)
+
+**RULING: (a) — legal.** "The tuning-by-negation control forbids new loss TERMS, new paradigms, new architecture, and touches to the core MLP. A weighted batch draw does none of that: it re-weights the sampling distribution over the ALREADY-PRESENT δ=0.04 buffer. The objective stays `jnp.mean((pred - lab_b)**2)` — same MSE, same labels, same teacher, core (512,256,128) untouched, all rollouts still δ=0.04, buffer_cap and eviction unchanged. Swapping `jax.random.randint` for `jax.random.choice(p=w)` is a change to the *empirical measure* the identical loss is averaged under — that is a sampling-distribution hyperparameter, categorically the same kind of thing as batch size or LR schedule, which §5.8 explicitly permits as optimization-side. It is NOT a curriculum (training density is fixed), NOT a new module, NOT Family B in disguise. So it's legal. The honest caveat I'll record: this is the boundary case, and I only call it legal BECAUSE the loss term and rollout density are byte-identical — if either moved, I'd rule (b) without hesitation."
+
+**category:** sampling-distribution reweighting (prioritized replay over the fixed δ=0.04 DAgger buffer).
+
+**motivation:** "DEPTH falsified because val_loss is visitation-weighted over the ~99.7% easy far-field and DECOUPLES from the closed-loop composite, which is decided by the ~0.18% conflict tail. Deeper rounds can't MANUFACTURE tail states at fixed δ=0.04 — the tail is a coverage problem, not a correction-depth problem. But the tail states ARE already in the buffer; they're just drowned 550:1 by uniform sampling. Reweighting the draw is the one lever that raises the *effective* tail visitation off the 0.18% floor WITHOUT injecting new states — it makes the loss stop being visitation-weighted over the far-field and start being weighted toward the states that actually decide closed-loop success. This is my cheapest-reliable-route instinct: don't add data or a module, change which of the present data the network is forced to fit."
+
+**concrete config:** "PER-classic per-sample BC-loss-magnitude priority — priority p_i ∝ (per-sample MSE_i + ε)^α with IS-correction weight (1/(N·p_i))^β folded into the mean as a per-sample scalar (this is a re-weighting of the SAME MSE, not a new term). SWEPT scalar: priority exponent α ∈ {0.0, 0.3, 0.5, 0.7} (α=0.0 recovers champion-armA uniform as the internal control cell). β held fixed at 0.4 for this pass (full anneal is a follow-on if α clears)."
+
+## Status
+- Slot covered: partial (ruling + category + motivation + concrete config given; expected_outcome / expected_falsification / anchor_reference truncated by max_tokens)
+- Skipped this turn (with reason): no
+- Reopen candidates resolved: n/a (none in d10)
+- Extra context kkanbu requested: none (truncation was a token-budget cutoff, not a context request)

@@ -1,0 +1,2 @@
+Pure RL trained with 1e9 time steps (restored from best checkpoint in pure_rl_20260409_025321).
+Best checkpoint was evaluated.

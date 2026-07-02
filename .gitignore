@@ -1,0 +1,67 @@
+venv/
+.claude/
+unused/
+
+# Large checkpoints in example_data
+example_data/navigation/*/checkpoints/
+example_data/locomotion/*/checkpoints/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# branch
+tree/
+
+# Claude
+CLAUDE.md
+
+# Archived experiments and investigations
+archive/
+
+# Legacy folders in experiments
+**/legacy/
+
+# Logs
+logs/
+
+# Data folders (except pure_rl and privileged_rl)
+data/navigation/demonstrations/
+data/navigation/expert_data_dummy/
+data/navigation/hparam_search/
+data/navigation/imitation/
+data/navigation/offline_rl/
+data/navigation/planning/
+data/navigation/training/
+experiment_for_paper/round3/DEBUGGING_LOG.md
+
+
+# Regenerable eval intermediates (large .npy/.npz arrays — metrics.json and plots are kept)
+experiment_for_paper/round5/generalizability/**/*.npy
+experiment_for_paper/round5/generalizability/**/*.npz
+
+# Ouroboros
+.ouroboros/
+
+# Pytest
+.pytest_cache/
+
+# Per-experiment scratchpad — untracked free-use folder for agents
+scratchpad/*
+!scratchpad/README.md

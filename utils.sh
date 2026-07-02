@@ -1,0 +1,18 @@
+show_quickstart_commands() {
+    echo ""
+    echo "Quick start commands:"
+    echo "  source activate.sh # Activate environment"
+    echo "  python src/locomotion/main.py list-envs # List environments"
+    echo "  python src/locomotion/main.py train Go1JoystickFlatTerrain --num_timesteps 100000000  # Train"
+    echo ""
+    echo "  python src/navigation/main.py train ppo configs/Go1NavigationForestEnvV5/privileged_rl/training_config.py"
+    echo "  python src/navigation/main.py evaluate configs/Go1NavigationForestEnvV5/privileged_rl/evaluation_config.py"
+    echo ""
+    echo "  python src/navigation/main.py train ppo configs/Go1NavigationForestEnvV5/pure_rl/training_config.py"
+    echo "  python src/navigation/main.py evaluate configs/Go1NavigationForestEnvV5/pure_rl/evaluation_config.py"
+    echo ""
+    echo "  To run hyperparameter tuning:"
+    echo "  python src/navigation/hyperparameter_tuning.py"
+    echo "  python src/navigation/hyperparameter_tuning_privileged.py"
+    echo ""
+}

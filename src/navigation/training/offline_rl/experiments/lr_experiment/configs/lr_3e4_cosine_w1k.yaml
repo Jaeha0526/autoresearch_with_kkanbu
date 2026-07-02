@@ -1,0 +1,23 @@
+# IQL LR Experiment: 3e-4 cosine with 1k warmup
+algorithm: iql
+experiment_name: lr_experiment
+
+# Training
+num_steps: 600000
+batch_size: 256
+learning_rate: 0.0003
+lr_schedule: cosine
+warmup_steps: 1000
+min_lr_ratio: 0.01
+
+# IQL defaults
+expectile: 0.7
+temperature: 3.0
+discount: 0.99
+
+# Early stopping
+patience: 50
+eval_frequency: 10000
+
+# Reward
+reward_type: path_following

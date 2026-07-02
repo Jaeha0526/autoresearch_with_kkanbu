@@ -1,0 +1,81 @@
+# =============================================================================
+# PIL Control Training Configuration for Paper (V3 Environment)
+# =============================================================================
+# Privileged Imitation Learning (PIL) on Velocity Prediction
+#
+# Training Environment: 30m x 30m room, V3 env (66D observations)
+# Observation: 66D = 2D goal state + 64D LIDAR
+#
+# Usage:
+#   python src/navigation/main.py train pil-control \
+#     experiment_for_paper/round4-V3-env/data/astar_demos_30x30_v3.hdf5 \
+#     --config src/navigation/configs/paper/pil_control_training.yaml
+#
+#   python src/navigation/imitation/forest/train_forest_student.py \
+#     experiment_for_paper/round4-V3-env/data/astar_demos_30x30_v3.hdf5 \
+#     --config src/navigation/configs/paper/pil_control_training.yaml
+#
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Environment Configuration (for reference - data already collected)
+# -----------------------------------------------------------------------------
+environment:
+  room_xdim: 30                    # Room width in meters
+  room_ydim: 30                    # Room height in meters (square room)
+  obstacle_density: 0.04           # Trees per square meter (0.04 * 30 * 30 = 36 trees)
+  obstacle_radius: 0.3             # Tree radius in meters
+  obstacle_shape: "circle"         # Obstacle shape
+  wall_buffer: 1.0                 # Minimum distance from walls for spawn/goal
+  robot_radius: 0.3                # Robot collision radius
+  goal_radius: 0.5                 # Success threshold distance
+  min_goal_distance: 1.0           # Minimum spawn-to-goal distance
+
+# -----------------------------------------------------------------------------
+# LIDAR Configuration
+# -----------------------------------------------------------------------------
+lidar:
+  num_beams: 64                    # Number of LIDAR rays
+  max_range: 10.0                  # Maximum sensing range in meters
+
+# -----------------------------------------------------------------------------
+# Training Hyperparameters (Optimized - LR + arch experiment results)
+# -----------------------------------------------------------------------------
+learning_rate: 0.005               # 5e-3 (best from LR experiment: 76.5% avg across 6 conditions)
+lr_schedule: "cosine"              # Cosine annealing
+warmup_steps: 5000                 # Linear warmup steps (matched to 5e-3 cosine schedule)
+min_lr_ratio: 0.01                 # Minimum LR = 1e-5
+
+# Training duration
+num_steps: 600000                  # Total gradient updates
+batch_size: 1024                   # Batch size
+
+# Early stopping
+early_stopping: true               # Enable early stopping
+patience: 50                       # Evaluations without improvement before stop
+min_improvement: 0.001             # Minimum relative improvement (0.1%)
+
+# -----------------------------------------------------------------------------
+# Network Architecture
+# -----------------------------------------------------------------------------
+# Input: 66D (2D goal state + 64D LIDAR) for V3 environment
+# Output: 3D (vx, vy, vyaw velocity commands)
+hidden_sizes: "512,512,256,128"    # 4-layer deeper (~464K parameters) - best from architecture experiment
+
+# -----------------------------------------------------------------------------
+# Validation and Checkpointing
+# -----------------------------------------------------------------------------
+validation_split: 0.001            # 0.1% for validation (large datasets)
+eval_frequency: 2000               # Evaluate every N steps
+checkpoint_frequency: 20000        # Save checkpoint every N steps
+
+# -----------------------------------------------------------------------------
+# Output Configuration
+# -----------------------------------------------------------------------------
+save_dir: "experiment_for_paper/round4-V3-env/pil_control/training"
+
+# -----------------------------------------------------------------------------
+# Reproducibility
+# -----------------------------------------------------------------------------
+seed: 42
+# =============================================================================

@@ -1,0 +1,42 @@
+# =============================================================================
+# PIL Trajectory Training Configuration for V2 Environment
+# =============================================================================
+# Based on optimal hyperparameters, adapted for V2 (69D observations)
+#
+# V2 Key Differences:
+#   - Observations: 69D (scale-invariant, no robot position)
+#   - Trajectory targets: Same scale as V1 (meters, robot-relative)
+#   - trajectory_scale: 5.0 (same as V1)
+# =============================================================================
+
+# Learning rate (from previous experiments)
+learning_rate: 0.005               # 5e-3 - optimal from LR experiment
+lr_schedule: "cosine"              # Cosine annealing schedule
+warmup_steps: 3000                 # Warmup steps for stability at high LR
+min_lr_ratio: 0.01                 # Minimum LR = 5e-5 (1% of peak)
+
+# Training duration
+num_steps: 1500000                 # Total gradient updates (1.5M)
+batch_size: 1024                   # Batch size
+
+# Early stopping
+early_stopping: true               # Enable early stopping
+patience: 20                       # Evaluations without improvement before stop
+min_improvement: 0.001             # Minimum relative improvement (0.1%)
+
+# Network Architecture
+# Input: 69D (5D base + 64D LIDAR) for V2
+# Output: 20D (10 waypoints * 2D position)
+hidden_sizes: "512,256,128"        # ~203K parameters (3-layer baseline)
+
+# Trajectory Prediction Settings
+horizon: 10                        # Number of future waypoints to predict
+trajectory_scale: 5.0              # Output scaling for waypoint distances
+
+# Validation and Checkpointing
+validation_split: 0.001            # 0.1% for validation (large datasets)
+eval_frequency: 2000               # Evaluate every N steps
+checkpoint_frequency: 20000        # Save checkpoint every N steps
+
+# Reproducibility
+seed: 42
