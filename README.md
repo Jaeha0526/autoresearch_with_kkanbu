@@ -46,7 +46,8 @@ python src/locomotion/main.py list-envs   # verify
 ```
 
 See the README files under `src/locomotion/` and `src/navigation/` for
-per-module usage, and `CLAUDE.md` for the CLI quick-reference.
+per-module usage, and `docs/` for the hyperparameter-search and
+privileged-imitation-learning guides.
 
 ## Demonstration data
 
